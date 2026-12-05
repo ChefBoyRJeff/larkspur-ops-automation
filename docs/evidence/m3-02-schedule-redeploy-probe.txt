@@ -1,0 +1,21 @@
+=== M3-02 probe: resending an unchanged job link and an unchanged past-start schedule, 12-04-2026 10:34:50 PM EST ===
+Why: Microsoft Learn (Manage schedules in Azure Automation) says reusing a job schedule GUID in a template "results in a failed deployment"; M2 used a fixed guid() name.
+test 1: existing link Invoke-LarkAccessReport <-> sch-lark-weekly-access
+test 1 RESULT: resend under the same GUID -> REFUSED
+  The system cannot find the file specified.
+test 2: created sch-lark-probe (hourly, no runbook linked), start 10:40:51 PM EST
+now 10:41:51 PM EST, start time has passed
+test 2 RESULT: resend unchanged schedule with a past start -> ACCEPTED
+cleanup: disable sch-lark-probe -> ok
+cleanup: delete sch-lark-probe -> ok
+check: job links now 1 (Invoke-LarkAccessReport <-> sch-lark-weekly-access), same GUID as before: True
+check: schedules now: sch-lark-weekly-access
+DONE m3-probe
+
+--- CORRECTION, 12-04-2026 10:43:11 PM EST: test 1's 'REFUSED' is not valid. 'The system cannot find the file specified.' is a local Windows error, not an Azure response; the block counted any non-zero exit as a refusal. Re-run with the HTTP status shown: ---
+body file: C:\Development\larkspur-ops-automation\scratch\m3-probe\link.json exists=True
+body: { "properties": { "schedule": { "name": "sch-lark-weekly-access" }, "runbook": { "name": "Invoke-LarkAccessReport" }, "runOn": "", "parameters": {} } } 
+test 1 re-run: az exit 0
+  INFO: cli.azure.cli.core.util: Response status: 200
+check: job links now 1, same GUID as before: True
+DONE m3-probe2

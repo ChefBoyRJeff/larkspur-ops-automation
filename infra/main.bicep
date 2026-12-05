@@ -1,5 +1,5 @@
 // larkspur-ops-automation: the platform for the ops runbooks (M1), the weekly access report's schedule and the
-// failed-job alert (M2).
+// failed-job alert (M2), the drift check's 4-hour schedule (M3).
 // Subscription scope: the resource group, the module that builds the Automation account, and the managed
 // identity's two read-only roles at subscription scope (the checks need to see every resource group).
 targetScope = 'subscription'
@@ -18,6 +18,9 @@ param workspaceName string
 
 @description('First run of the weekly access report (ISO 8601 with offset)')
 param accessReportStartTime string
+
+@description('First run of the 4-hourly drift check (ISO 8601 with offset)')
+param driftCheckStartTime string
 
 @description('Resource group of the existing Larkspur action group')
 param actionGroupResourceGroup string
@@ -49,6 +52,7 @@ module automation 'modules/automation.bicep' = {
     workspaceResourceGroup: workspaceResourceGroup
     workspaceName: workspaceName
     accessReportStartTime: accessReportStartTime
+    driftCheckStartTime: driftCheckStartTime
   }
 }
 

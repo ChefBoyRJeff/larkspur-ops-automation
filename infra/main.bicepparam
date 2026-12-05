@@ -16,4 +16,7 @@ param actionGroupName = 'ag-lark-ops'
 param monitoredRunbooks = [
   'Invoke-LarkAccessReport'
   'Test-LarkFailure'
+  'Invoke-LarkDriftCheck'
 ]
+// M3: drift check every 4 hours
+param driftCheckStartTime = '2026-12-05T04:00:00-05:00'

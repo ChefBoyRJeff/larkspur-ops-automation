@@ -1,0 +1,37 @@
+=== M3-04 Larkspur session: drift check clean, inject (INC-008 style), detect, restore, 12-04-2026 11:04:40 PM EST ===
+session: container apps 1 (ca-lark-tracking-api), jobs 3 (job-lark-dnscheck, job-lark-drill, job-lark-migrate)
+STOPPED: Error formatting a string: Input string was not in a correct format. Failure to parse near offset 44. Expected an ASCII digit..
+DONE m3-session
+
+--- CORRECTION, 12-04-2026 11:05:46 PM EST: the first attempt stopped before any check or change (a URL containing {subscriptionId} was passed through PowerShell's -f operator). Re-run: ---
+session: container apps 1 (ca-lark-tracking-api), jobs 3 (job-lark-dnscheck, job-lark-drill, job-lark-migrate)
+API now (manual read as my account): AZURE_CLIENT_ID -> id-lark-tracking-api, minReplicas 1, revision ca-lark-tracking-api--0x4mnbh
+--- drift check: clean deploy (expect findings=0 checked=4 session=running) ---
+  11:06:38 PM  ended: Completed after 46 s
+  LARK-SUMMARY check=drift findings=0 checked=4 session=running
+RESULT clean: PASS
+INJECT (AZURE_CLIENT_ID -> migrator, minReplicas 0) at 11:07:06 PM: provisioning Succeeded, revision ca-lark-tracking-api--0x4mnbh -> ca-lark-tracking-api--0000001
+API now (manual read): AZURE_CLIENT_ID -> id-lark-migrator, minReplicas 0, revision ca-lark-tracking-api--0000001
+--- drift check: after injection (expect findings=2: high client-id, medium minReplicas) ---
+  11:07:52 PM  ended: Completed after 45 s
+  LARK-FINDING check=drift severity=high resource=ca-lark-tracking-api detail=AZURE_CLIENT_ID belongs to id-lark-migrator, expected id-lark-tracking-api
+  LARK-FINDING check=drift severity=medium resource=ca-lark-tracking-api detail=minReplicas is 0, expected 1
+  LARK-SUMMARY check=drift findings=2 checked=4 session=running
+RESULT detect: PASS
+RESTORE (AZURE_CLIENT_ID -> API identity, minReplicas 1) at 11:08:20 PM: provisioning Succeeded, revision ca-lark-tracking-api--0000001 -> ca-lark-tracking-api--0000002
+API now (manual read): AZURE_CLIENT_ID -> id-lark-tracking-api, minReplicas 1, revision ca-lark-tracking-api--0000002
+--- drift check: after restore (expect findings=0 checked=4 session=running) ---
+  11:17:34 PM  ended: Completed after 553 s
+  LARK-SUMMARY check=drift findings=0 checked=4 session=running
+RESULT restore: PASS
+OVERALL: PASS (clean 0, injected 2, restored 0)
+DONE m3-session
+
+--- after teardown (workflow run #10 succeeded 11:46 PM EST), independent check, 12-04-2026 11:47:52 PM EST ---
+rg-lark-app resources: 0 (expect 0); rg-lark-app-infra exists: false (expect false)
+--- drift check jobs today: created -> started -> ended (EST), queue and run seconds ---
+Completed  created 10:32:20 PM  started 10:33:05 PM  ended 10:33:12 PM  queued 45 s  ran 7 s
+Completed  created 11:05:54 PM  started 11:06:23 PM  ended 11:06:32 PM  queued 29 s  ran 9 s
+Completed  created 11:07:09 PM  started 11:07:39 PM  ended 11:07:46 PM  queued 30 s  ran 7 s
+Completed  created 11:08:23 PM  started 11:16:55 PM  ended 11:17:35 PM  queued 512 s  ran 40 s
+DONE m3-wrapup

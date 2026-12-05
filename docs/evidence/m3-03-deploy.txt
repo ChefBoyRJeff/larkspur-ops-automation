@@ -1,0 +1,118 @@
+=== M3-03 deploy M3 (4-hour drift schedule, job link, alert watches 3 runbooks), 12-04-2026 10:45:30 PM EST ===
+files: hashes match what was reviewed (lint and build clean in the container)
+--- what-if (changes only) ---
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid>
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed
+gate: no deletes, exactly the 2 expected creates -> deploying
+deployment lark-ops-main: Succeeded in 59 s
+job links: 2 (Invoke-LarkAccessReport <-> sch-lark-weekly-access, Invoke-LarkDriftCheck <-> sch-lark-drift-4h)
+schedule sch-lark-weekly-access: Week every 1, next run 12/07/2026 07:00:00, time zone America/New_York, expiry 12/31/9999 18:59:00, enabled True
+schedule sch-lark-drift-4h: Hour every 4, next run 12/05/2026 04:00:00, time zone America/New_York, expiry 12/31/9999 18:59:00, enabled True
+STOPPED: az rest --method get failed: ERROR: The command failed with an unexpected error. Here is the traceback:
+ERROR: HTTPSConnectionPool(host='management.azure.com', port=443): Max retries exceeded with url: /subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed?api-version=2018-03-01 (Caused by ConnectTimeoutError(<HTTPSConnection(host='management.azure.com', port=443) at 0x2af1d7fe3c0>, 'Connection to management.azure.com timed out. (connect timeout=None)'))
+Traceback (most recent call last):
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connection.py", line 204, in _new_conn
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/util/connection.py", line 85, in create_connection
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/util/connection.py", line 73, in create_connection
+TimeoutError: [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connectionpool.py", line 788, in urlopen
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connectionpool.py", line 488, in _make_request
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connectionpool.py", line 464, in _make_request
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connectionpool.py", line 1106, in _validate_conn
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connection.py", line 759, in connect
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connection.py", line 213, in _new_conn
+urllib3.exceptions.ConnectTimeoutError: (<HTTPSConnection(host='management.azure.com', port=443) at 0x2af1d7fe3c0>, 'Connection to management.azure.com timed out. (connect timeout=None)')
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\requests/adapters.py", line 645, in send
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/connectionpool.py", line 842, in urlopen
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\urllib3/util/retry.py", line 543, in increment
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='management.azure.com', port=443): Max retries exceeded with url: /subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed?api-version=2018-03-01 (Caused by ConnectTimeoutError(<HTTPSConnection(host='management.azure.com', port=443) at 0x2af1d7fe3c0>, 'Connection to management.azure.com timed out. (connect timeout=None)'))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\knack/cli.py", line 233, in invoke
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/core/commands/__init__.py", line 677, in execute
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/core/commands/__init__.py", line 820, in _run_jobs_serially
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/core/commands/__init__.py", line 789, in _run_job
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/core/commands/__init__.py", line 335, in __call__
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/core/commands/command_operation.py", line 120, in handler
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/command_modules/util/custom.py", line 23, in rest_call
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\azure/cli/core/util.py", line 1094, in send_raw_request
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\requests/sessions.py", line 706, in send
+  File "D:\a\_work\1\s\build_scripts\windows\artifacts\cli\Lib\site-packages\requests/adapters.py", line 666, in send
+requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='management.azure.com', port=443): Max retries exceeded with url: /subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed?api-version=2018-03-01 (Caused by ConnectTimeoutError(<HTTPSConnection(host='management.azure.com', port=443) at 0x2af1d7fe3c0>, 'Connection to management.azure.com timed out. (connect timeout=None)'))
+To check existing issues, please visit: https://github.com/Azure/azure-cli/issues
+DONE m3-deploy
+
+--- NOTE, 12-04-2026 10:49:21 PM EST: the alert check above stopped on a local network timeout (WinError 10060 connecting to management.azure.com), after the deploy had succeeded. Re-run of the remaining checks: ---
+alert: enabled True, TotalJob GreaterThan 0, runbooks Invoke-LarkAccessReport,Test-LarkFailure,Invoke-LarkDriftCheck, status Failed, every PT5M, tags 5
+--- what-if after deploy (idempotency) ---
+Note: The result may contain false positive predictions (noise).
+You can help us improve the accuracy of the result by opening an issue here: https://aka.ms/WhatIfIssues
+NOTICE! - Want to get What-if without noise? Move to Deployment Stacks What-If https://aka.ms/stackswhatifGA
+
+Resource and property changes are indicated with these symbols:
+  - Delete
+  ~ Modify
+  = Nochange
+  * Ignore
+  x Noeffect
+
+The deployment will update the following scopes:
+
+Scope: /subscriptions/<guid>
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  = resourceGroups/rg-lark-ops [2024-03-01]
+
+Scope: /subscriptions/<guid>/resourceGroups/rg-lark-ops
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops [2024-10-23]
+    - properties.RuntimeConfiguration:
+
+        powershell.builtinModules.Az:   "11.2.0"
+        powershell7.builtinModules.Az:  "8.0.0"
+        powershell72.builtinModules.Az: "11.2.0"
+
+    x properties.sku.name: "Basic"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid> [2024-10-23]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid> [2024-10-23]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/providers/Microsoft.Insights/diagnosticSettings/diag-to-log-lark [2021-05-01-preview]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/runtimeEnvironments/rt-lark-ps76 [2024-10-23]
+  = Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed [2018-03-01]
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkAccessReport
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkDriftCheck
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkFailure
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkIdentity
+
+Resource changes: 5 to modify, 6 no change, 4 to ignore.
+DONE m3-deploy-verify
+
+--- NOTE, 12-04-2026 11:49 PM EST: after this deploy, one stray carriage return was removed from the end of infra\main.bicep (added by mistake when converting line endings; the original file has no final newline). Bicep ignores it, so the deployed template is unchanged (both versions compile to the same ARM JSON). sha256 df97690e7a69... (deployed) -> b7c32df0714c... (committed). ---
