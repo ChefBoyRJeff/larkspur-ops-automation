@@ -1,0 +1,18 @@
+=== M3-01 drift check with no session: publish, run, expect session=none, 12-04-2026 10:31:55 PM EST ===
+runbook: hash matches what was reviewed (mock-tested 11/11 in the container; mocks are not Azure evidence)
+manual check of rg-lark-app: container apps 0, jobs 0, resources of any type 0
+--- publish ---
+10:32:02 PM  file ok: runbooks/Invoke-LarkDriftCheck.ps1, 6888 bytes, sha256 a1a2e743b034
+10:32:06 PM  created runbook Invoke-LarkDriftCheck (runtime environment rt-lark-ps76)
+10:32:14 PM  draft uploaded and matches the file
+10:32:18 PM  published: state Published, runtime environment rt-lark-ps76, published content sha256 a1a2e743b034 matches the file
+--- run ---
+10:32:19 PM  job started for Invoke-LarkDriftCheck
+10:32:31 PM  status: New
+10:32:41 PM  status: Activating
+10:33:15 PM  status: Completed
+10:33:15 PM  ended: Completed after 57 s
+--- job output ---
+LARK-SUMMARY check=drift findings=0 checked=0 session=none
+RESULT: PASS: Completed, no findings, session=none (exit code 0)
+DONE m3-nosession
