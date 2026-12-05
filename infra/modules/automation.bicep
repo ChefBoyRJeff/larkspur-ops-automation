@@ -13,6 +13,9 @@ param workspaceResourceGroup string
 @description('Log Analytics workspace name')
 param workspaceName string
 
+@description('First run of the weekly access report: ISO 8601 with offset, at least 5 minutes in the future when the schedule is created')
+param accessReportStartTime string
+
 // Runtime environments accept at most 3 tags (deploy error 11-22-2026: "RuntimeEnvironmentTags with value 5 cannot
 // be greater than 3"), so they get the three that cost reporting and ownership need.
 var runtimeTags = {
@@ -107,6 +110,41 @@ resource jobLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
         retentionPolicy: noRetention
       }
     ]
+  }
+}
+
+// M2: the weekly access report. Built first in the portal (m2-04), then written here to match Azure's stored form.
+// Schedules are not tracked resources, so they carry no tags.
+resource weeklyAccess 'Microsoft.Automation/automationAccounts/schedules@2024-10-23' = {
+  parent: account
+  name: 'sch-lark-weekly-access'
+  properties: {
+    description: 'Weekly access report, Monday 7:00 AM Eastern'
+    startTime: accessReportStartTime
+    frequency: 'Week'
+    interval: 1
+    timeZone: 'America/New_York'
+    advancedSchedule: {
+      weekDays: [
+        'Monday'
+      ]
+    }
+  }
+}
+
+// The link between runbook and schedule. Its name must be a GUID; guid() keeps it the same on every deploy.
+// The runbook itself is published by scripts/Publish-LarkRunbook.ps1, so it must exist before this deploys.
+resource weeklyAccessLink 'Microsoft.Automation/automationAccounts/jobSchedules@2024-10-23' = {
+  parent: account
+  name: guid(account.id, 'Invoke-LarkAccessReport', weeklyAccess.name)
+  properties: {
+    runbook: {
+      name: 'Invoke-LarkAccessReport'
+    }
+    schedule: {
+      name: weeklyAccess.name
+    }
+    runOn: ''
   }
 }
 

@@ -1,0 +1,31 @@
+=== M2-01 publish Test-LarkIdentity from the repo and run it, 12-04-2026 10:28:56 AM EST ===
+scripts: hashes match what was reviewed
+--- Publish-LarkRunbook.ps1 -Name Test-LarkIdentity ---
+10:28:56 AM  file ok: runbooks/Test-LarkIdentity.ps1, 1088 bytes, sha256 ef87cd2ece1f
+10:28:59 AM  updated runbook Test-LarkIdentity (runtime environment rt-lark-ps76)
+10:29:01 AM  draft uploaded and matches the file
+10:29:04 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 ef87cd2ece1f matches the file
+--- Start-LarkRunbook.ps1 -Name Test-LarkIdentity ---
+10:29:05 AM  job started for Test-LarkIdentity
+10:29:16 AM  status: New
+10:29:27 AM  status: Activating
+10:29:38 AM  status: Running
+10:30:00 AM  status: Completed
+10:30:00 AM  ended: Completed after 56 s (runtime environment )
+--- job output ---
+LARK-HELLO signed in; account type: ManagedService
+LARK-HELLO resource groups visible: 11
+LARK-HELLO rg: DefaultResourceGroup-EUS
+LARK-HELLO rg: NetworkWatcherRG
+LARK-HELLO rg: rg-cicd-dev
+LARK-HELLO rg: rg-cicd-prod
+LARK-HELLO rg: rg-hubspoke-lab
+LARK-HELLO rg: rg-lark-app
+LARK-HELLO rg: rg-lark-data
+LARK-HELLO rg: rg-lark-edge-backup
+LARK-HELLO rg: rg-lark-edge-integration
+LARK-HELLO rg: rg-lark-ops
+LARK-HELLO rg: rg-monitoring-lab
+LARK-HELLO write refused as expected (AuthorizationFailed): least privilege holds
+job script exit code: 0
+DONE m2-publish

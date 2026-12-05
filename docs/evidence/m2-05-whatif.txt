@@ -1,0 +1,77 @@
+=== M2-05 what-if for the schedule, job schedule and failed-job alert, 12-04-2026 11:37:52 AM EST ===
+files: hashes match what was reviewed
+bicep lint: clean
+--- what-if (subscription scope, eastus) ---
+Note: The result may contain false positive predictions (noise).
+You can help us improve the accuracy of the result by opening an issue here: https://aka.ms/WhatIfIssues
+NOTICE! - Want to get What-if without noise? Move to Deployment Stacks What-If https://aka.ms/stackswhatifGA
+
+Resource and property changes are indicated with these symbols:
+  - Delete
+  + Create
+  ~ Modify
+  = Nochange
+  * Ignore
+  x Noeffect
+
+The deployment will update the following scopes:
+
+Scope: /subscriptions/<guid>
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  = resourceGroups/rg-lark-ops [2024-03-01]
+
+Scope: /subscriptions/<guid>/resourceGroups/rg-lark-ops
+
+  + Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid> [2024-10-23]
+
+      apiVersion:               "2024-10-23"
+      id:                       "/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid>"
+      name:                     "<guid>"
+      properties.runbook.name:  "Invoke-LarkAccessReport"
+      properties.schedule.name: "sch-lark-weekly-access"
+      type:                     "Microsoft.Automation/automationAccounts/jobSchedules"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops [2024-10-23]
+    - properties.RuntimeConfiguration:
+
+        powershell.builtinModules.Az:   "11.2.0"
+        powershell7.builtinModules.Az:  "8.0.0"
+        powershell72.builtinModules.Az: "11.2.0"
+
+    x properties.sku.name: "Basic"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  ~ Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed [2018-03-01]
+    + tags:
+
+        company:     "Larkspur Logistics (fictional)"
+        costCenter:  "CC-LARK-01"
+        environment: "lab"
+        owner:       "platform"
+        project:     "larkspur-ops-automation"
+
+    ~ properties.targetResourceRegion: "eastus" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').location]"
+
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/providers/Microsoft.Insights/diagnosticSettings/diag-to-log-lark [2021-05-01-preview]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/runtimeEnvironments/rt-lark-ps76 [2024-10-23]
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkAccessReport
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkIdentity
+
+Resource changes: 1 to create, 5 to modify, 3 no change, 2 to ignore.
+
+--- publish Test-LarkFailure (published only; not run) ---
+11:38:16 AM  file ok: runbooks/Test-LarkFailure.ps1, 387 bytes, sha256 39a2cf5a58da
+11:38:18 AM  created runbook Test-LarkFailure (runtime environment rt-lark-ps76)
+11:38:21 AM  draft uploaded and matches the file
+11:38:24 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 39a2cf5a58da matches the file
+DONE m2-whatif
