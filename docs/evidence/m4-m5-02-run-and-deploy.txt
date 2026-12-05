@@ -1,0 +1,224 @@
+=== M4-M5-02 cost guard and hygiene report: run, compare with independent reads, deploy, 12-05-2026 01:01:10 AM EST ===
+files: hashes match what was tested
+  no errors or warnings
+Tests Passed: 94, Failed: 0, Skipped: 4, Inconclusive: 0, NotRun: 0
+  bicep lint infra/main.bicep: ok
+  bicep build infra/main.bicep: ok
+  bicep build infra/main.bicepparam: ok
+ALL CHECKS PASSED
+--- publish ---
+01:01:29 AM  built ok: runbooks/Invoke-LarkCostGuard.ps1 (shared helpers inlined), 14341 bytes, sha256 7257d24b9654
+01:01:39 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 7257d24b9654 matches the built text
+01:01:39 AM  built ok: runbooks/Invoke-LarkHygieneReport.ps1 (shared helpers inlined), 12249 bytes, sha256 6a4a4cefe3e7
+01:01:47 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 6a4a4cefe3e7 matches the built text
+01:01:47 AM  built ok: runbooks/Invoke-LarkAccessReport.ps1 (shared helpers inlined), 11351 bytes, sha256 2781fdb81f5d
+01:01:55 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 2781fdb81f5d matches the built text
+01:01:55 AM  built ok: runbooks/Invoke-LarkDriftCheck.ps1 (shared helpers inlined), 12546 bytes, sha256 d875214cd823
+01:02:05 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 d875214cd823 matches the built text
+M4: database status before the runs (my read): Paused
+--- Invoke-LarkCostGuard (default thresholds): 01:03:04 AM  ended: Completed after 57 s ---
+  LARK-SUMMARY check=cost findings=0 checked=5 database=Paused free_remaining=99418 burn_2h=81
+--- Invoke-LarkCostGuard (BudgetPercentThreshold 1 (deliberately low)): 01:04:12 AM  ended: Completed after 67 s ---
+  LARK-FINDING check=cost severity=medium resource=budget-larkspur-platform detail=spend 0.11 of 5.00 USD (2%, threshold 1%; spend lags use by about a day)
+  LARK-SUMMARY check=cost findings=1 checked=5 database=Paused free_remaining=99418 burn_2h=0
+M4: database status after the runs (my read): Paused (unchanged: True)
+  manual: budget-larkspur-platform spend 0.10752688172043 of 5 (2.15%)
+  manual: budget-larkspur-ops spend 0 of 5 (0.00%)
+  manual: budget-larkspur-edge-backup spend 0.0396308752 of 5 (0.79%)
+  manual: budget-larkspur-edge-integration spend 0.0410035072 of 5 (0.82%)
+M4 compare: free allowance runbook 99418, manual 99418 -> MATCH
+M4 compare: database status in the runbook summary Paused vs my read Paused
+M4 compare (default): runbook [] vs expected [] -> MATCH
+M4 compare (low threshold): runbook [medium budget-larkspur-platform] vs expected [medium budget-larkspur-platform] -> MATCH
+M4 RESULT: PASS (values match independent reads; the low threshold triggers; the database was not woken)
+--- Invoke-LarkHygieneReport (weekly report): 01:06:20 AM  ended: Completed after 122 s ---
+  LARK-FINDING check=hygiene severity=low resource=rg:DefaultResourceGroup-EUS detail=no costCenter tag on the group itself
+  LARK-FINDING check=hygiene severity=low resource=rg:DefaultResourceGroup-EUS detail=resource group has no resources; delete it if its project is finished
+  LARK-FINDING check=hygiene severity=low resource=rg:NetworkWatcherRG detail=no costCenter tag on the group itself and 2 of 2 resources (NetworkWatcher_eastus, NetworkWatcher_westus)
+  LARK-FINDING check=hygiene severity=low resource=rg:rg-lark-data detail=no costCenter tag on 1 of 13 resources (sql-lark-<hash>/master)
+  LARK-FINDING check=hygiene severity=low resource=rg:rg-lark-edge-integration detail=no costCenter tag on 2 of 8 resources (Application Insights Smart Detection, Failure Anomalies - appi-lark-edge-receiver)
+  LARK-FINDING check=hygiene severity=low resource=budget-compute-hosting-lab detail=budget watches only resource groups that no longer exist (rg-compute-lab); delete it if the project is finished
+  LARK-FINDING check=hygiene severity=low resource=budget-storage-pe-lab detail=budget watches only resource groups that no longer exist (rg-storage-lab); delete it if the project is finished
+  LARK-SUMMARY check=hygiene findings=7 checked=50 groups=11 budgets=7
+STOPPED: az disk list -o failed: ERROR: the following arguments are required: --resource-group/-g  https://aka.ms/cli_ref
+DONE m45-run
+
+--- CORRECTION, 12-05-2026 01:09:37 AM EST: the manual check above stopped on 'az disk list' (this Azure CLI requires --resource-group). Nothing was deployed. Finishing with disks and public IPs listed by type and read one by one: ---
+M5: using the hygiene report recorded above (7 findings)
+M5 manual check: 11 groups, 50 resources, 0 disks, 0 public IPs, 7 budgets
+M5 expected findings (7): low budget-compute-hosting-lab; low budget-storage-pe-lab; low rg:defaultresourcegroup-eus; low rg:defaultresourcegroup-eus; low rg:networkwatcherrg; low rg:rg-lark-data; low rg:rg-lark-edge-integration
+M5 runbook findings (7): low budget-compute-hosting-lab; low budget-storage-pe-lab; low rg:defaultresourcegroup-eus; low rg:defaultresourcegroup-eus; low rg:networkwatcherrg; low rg:rg-lark-data; low rg:rg-lark-edge-integration
+M5 RESULT: PASS (findings match the manual check exactly; nothing was modified)
+--- finding alert query in log-lark, last 2 days (lastSeen is Eastern time; az prints a Z it does not mean) ---
+RunbookName_s             TableName      FindingLines    LastSeen
+------------------------  -------------  --------------  ----------------------------
+Invoke-LarkAccessReport   PrimaryResult  12              2026-12-05T00:42:42.6738437Z
+Invoke-LarkDriftCheck     PrimaryResult  2               2026-12-04T23:07:46.6359117Z
+Invoke-LarkHygieneReport  PrimaryResult  7               2026-12-05T01:06:11.5859042Z
+Invoke-LarkCostGuard      PrimaryResult  1               2026-12-05T01:04:10.7621164Z
+--- what-if (changes only) ---
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid>
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid>
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid>
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid>
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-cost-daily
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-hygiene
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/scheduledQueryRules/alert-lark-ops-finding
+STOPPED: what-if creates 7 resource(s), expected exactly 2 schedules, 2 job links and the finding alert; NOT deploying
+DONE m45-finish
+
+--- DIAGNOSIS, 12-05-2026 01:11:14 AM EST: what-if planned 4 job-link creates; expected 2. Live links vs planned names (IDs shortened): ---
+live job links: 2
+  live    925d23e3-...  Invoke-LarkAccessReport <-> sch-lark-weekly-access
+  live    01bde47f-...  Invoke-LarkDriftCheck <-> sch-lark-drift-4h
+  planned 7ffd1f68-...  Invoke-LarkCostGuard <-> sch-lark-cost-daily  (Create)
+  planned be7eef4c-...  Invoke-LarkDriftCheck <-> sch-lark-drift-4h  (Create)
+  planned ca9cf5d3-...  Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene  (Create)
+  planned e6c144f0-...  Invoke-LarkAccessReport <-> sch-lark-weekly-access  (Create)
+schedules: sch-lark-drift-4h (next 12/05/2026 04:00:00); sch-lark-weekly-access (next 12/07/2026 07:00:00)
+runbooks: Invoke-LarkAccessReport (Published, modified 12/05/2026 01:01:53); Invoke-LarkCostGuard (Published, modified 12/05/2026 01:01:37); Invoke-LarkDriftCheck (Published, modified 12/05/2026 01:02:03); Invoke-LarkHygieneReport (Published, modified 12/05/2026 01:01:45); Test-LarkFailure (Published, modified 12/04/2026 11:38:23); Test-LarkIdentity (Published, modified 12/04/2026 10:29:03)
+DONE m45-links
+
+--- CAUSE, 12-05-2026 01:14:05 AM EST: hypothesis: publishing a runbook replaces its job links under new IDs ---
+activity log since 12-04 6:00 PM EST: 56 events; job-link and runbook events: 15
+  10:32:07 PM  Microsoft.Automation/automationAccounts/runbooks/write                 Started    Invoke-LarkDriftCheck <email>
+  10:32:07 PM  Microsoft.Automation/automationAccounts/runbooks/write                 Succeeded  Invoke-LarkDriftCheck <email>
+  10:32:14 PM  Microsoft.Automation/automationAccounts/runbooks/draft/write           Started    content <email>
+  10:32:14 PM  Microsoft.Automation/automationAccounts/runbooks/draft/write           Accepted   content <email>
+  10:32:16 PM  Microsoft.Automation/automationAccounts/runbooks/publish/action        Started    Invoke-LarkDriftCheck <email>
+  10:32:16 PM  Microsoft.Automation/automationAccounts/runbooks/publish/action        Accepted   Invoke-LarkDriftCheck <email>
+  10:32:19 PM  Microsoft.Automation/automationAccounts/runbooks/draft/write           Succeeded  content <email>
+  10:32:21 PM  Microsoft.Automation/automationAccounts/runbooks/publish/action        Succeeded  Invoke-LarkDriftCheck <email>
+  10:42:08 PM  Microsoft.Automation/automationAccounts/runbooks/write                 Succeeded  Invoke-LarkDriftCheck <email>
+  10:43:19 PM  Microsoft.Automation/automationAccounts/jobSchedules/write             Started    e6c144f0-... <email>
+  10:43:19 PM  Microsoft.Automation/automationAccounts/jobSchedules/write             Succeeded  e6c144f0-... <email>
+  10:46:32 PM  Microsoft.Automation/automationAccounts/jobSchedules/write             Started    be7eef4c-... <email>
+  10:46:32 PM  Microsoft.Automation/automationAccounts/jobSchedules/write             Started    e6c144f0-... <email>
+  10:46:32 PM  Microsoft.Automation/automationAccounts/jobSchedules/write             Succeeded  e6c144f0-... <email>
+  10:46:32 PM  Microsoft.Automation/automationAccounts/jobSchedules/write             Succeeded  be7eef4c-... <email>
+test: drift link before republish: 1 link(s), ID 01bde47f-...
+  01:14:08 AM  built ok: runbooks/Invoke-LarkDriftCheck.ps1 (shared helpers inlined), 12546 bytes, sha256 d875214cd823
+  01:14:10 AM  updated runbook Invoke-LarkDriftCheck (runtime environment rt-lark-ps76)
+  01:14:13 AM  draft uploaded and matches the built text
+  01:14:16 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 d875214cd823 matches the built text
+test: drift link after republish: 1 link(s), ID e9e9c6aa-...
+RESULT: link ID CHANGED on publish: hypothesis confirmed; links for the drift check: before 1, after 1
+DONE m45-cause
+
+--- CORRECTION, 12-05-2026 01:19:10 AM EST: the activity log list in CAUSE above covered only 6:00 PM to midnight: az monitor activity-log list defaults --offset to 6 hours when only --start-time is given (the INC-010 lesson again). The controlled test, not the log, is the evidence. ---
+--- FIX, 12-05-2026 01:19:10 AM EST: job links removed from Bicep; scripts/Sync-LarkJobSchedules.ps1 keeps them from infra/job-schedules.psd1 and Publish-LarkRunbook.ps1 runs it after every publish ---
+files: hashes match what was tested
+  no errors or warnings
+  [+] every schedule in the data file is declared in infra/modules/automation.bicep 16ms (16ms|1ms)
+Tests Passed: 102, Failed: 0, Skipped: 4, Inconclusive: 0, NotRun: 0
+Invoke-LarkChecks.ps1: You cannot call a method on a null-valued expression.
+STOPPED: local checks failed (exit 1); NOT deploying
+DONE m45-deploy
+
+--- CORRECTION, 12-05-2026 01:22:00 AM EST: the activity log list in CAUSE above covered only 6:00 PM to midnight: az monitor activity-log list defaults --offset to 6 hours when only --start-time is given (the INC-010 lesson again). The controlled test, not the log, is the evidence. ---
+--- FIX, 12-05-2026 01:22:00 AM EST: job links removed from Bicep; scripts/Sync-LarkJobSchedules.ps1 keeps them from infra/job-schedules.psd1 and Publish-LarkRunbook.ps1 runs it after every publish ---
+files: hashes match what was tested
+  no errors or warnings
+  [+] every schedule in the data file is declared in infra/modules/automation.bicep 12ms (11ms|1ms)
+Tests Passed: 102, Failed: 0, Skipped: 4, Inconclusive: 0, NotRun: 0
+  bicep lint infra/main.bicep: ok
+  bicep build infra/main.bicep: ok
+  bicep build infra/main.bicepparam: ok
+ALL CHECKS PASSED
+--- what-if (changes only) ---
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-cost-daily
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-hygiene
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/scheduledQueryRules/alert-lark-ops-finding
+gate: no deletes, no job-link changes, exactly the 3 expected creates -> deploying
+deployment lark-ops-main: Succeeded in 37 s
+--- Sync-LarkJobSchedules.ps1 ---
+  01:23:18 AM  links: Invoke-LarkAccessReport <-> sch-lark-weekly-access linked once (ok)
+  01:23:19 AM  links: Invoke-LarkCostGuard <-> sch-lark-cost-daily created
+  01:23:19 AM  links: Invoke-LarkDriftCheck <-> sch-lark-drift-4h linked once (ok)
+  01:23:20 AM  links: Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene created
+job links: 4 (Invoke-LarkAccessReport <-> sch-lark-weekly-access, Invoke-LarkCostGuard <-> sch-lark-cost-daily, Invoke-LarkDriftCheck <-> sch-lark-drift-4h, Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene)
+links check: 4 links, each runbook-schedule pair once: True
+schedule sch-lark-cost-daily: Day every 1, next run 12/06/2026 06:00:00, time zone America/New_York, enabled True
+schedule sch-lark-weekly-hygiene: Week every 1, next run 12/07/2026 07:30:00, time zone America/New_York, enabled True
+failed-job alert runbooks: Invoke-LarkAccessReport, Test-LarkFailure, Invoke-LarkDriftCheck, Invoke-LarkCostGuard, Invoke-LarkHygieneReport
+finding alert: enabled True, every PT15M, window PT30M, autoMitigate False, tags 5
+--- what-if after deploy (idempotency) ---
+Note: The result may contain false positive predictions (noise).
+You can help us improve the accuracy of the result by opening an issue here: https://aka.ms/WhatIfIssues
+NOTICE! - Want to get What-if without noise? Move to Deployment Stacks What-If https://aka.ms/stackswhatifGA
+
+Resource and property changes are indicated with these symbols:
+  - Delete
+  ~ Modify
+  = Nochange
+  * Ignore
+  x Noeffect
+
+The deployment will update the following scopes:
+
+Scope: /subscriptions/<guid>
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  = resourceGroups/rg-lark-ops [2024-03-01]
+
+Scope: /subscriptions/<guid>/resourceGroups/rg-lark-ops
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops [2024-10-23]
+    - properties.RuntimeConfiguration:
+
+        powershell.builtinModules.Az:   "11.2.0"
+        powershell7.builtinModules.Az:  "8.0.0"
+        powershell72.builtinModules.Az: "11.2.0"
+
+    x properties.sku.name: "Basic"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-cost-daily [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-hygiene [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/providers/Microsoft.Insights/diagnosticSettings/diag-to-log-lark [2021-05-01-preview]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/runtimeEnvironments/rt-lark-ps76 [2024-10-23]
+  = Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed [2018-03-01]
+  = Microsoft.Insights/scheduledQueryRules/alert-lark-ops-finding [2023-12-01]
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkAccessReport
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkCostGuard
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkDriftCheck
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkHygieneReport
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkFailure
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkIdentity
+
+Resource changes: 7 to modify, 5 no change, 6 to ignore.
+--- Sync-LarkJobSchedules.ps1 again (idempotency: expect 4 x linked once) ---
+  01:23:48 AM  links: Invoke-LarkAccessReport <-> sch-lark-weekly-access linked once (ok)
+  01:23:48 AM  links: Invoke-LarkCostGuard <-> sch-lark-cost-daily linked once (ok)
+  01:23:48 AM  links: Invoke-LarkDriftCheck <-> sch-lark-drift-4h linked once (ok)
+  01:23:48 AM  links: Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene linked once (ok)
+RESULT: PASS (deployed through the gate; every runbook linked once to its schedule)
+DONE m45-deploy

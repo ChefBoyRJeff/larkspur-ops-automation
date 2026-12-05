@@ -1,0 +1,83 @@
+=== M7-02 incident: a hand-made keep-warm job appears during a session, 12-05-2026 11:14:32 AM EST ===
+session: container apps 1 (ca-lark-tracking-api), jobs 3 (job-lark-dnscheck,job-lark-drill,job-lark-migrate)
+PREDICTION (written before the change):
+  1. Clean deploy: the drift check reports findings=0 checked=4 session=running (as in m3-04).
+  2. With the job added, the next SCHEDULED drift run reports exactly one finding, checked=5:
+     LARK-FINDING check=drift severity=medium resource=job-lark-keepwarm detail=keep-warm job present; it keeps the free SQL database from pausing (INC-010)
+  3. The finding reaches log-lark and the finding alert (every 15 min) emails ag-lark-ops.
+  4. The job is never started, so it runs nothing and does not resume the database. In a real INC-010 recurrence it would be on a schedule.
+--- drift check: clean deploy ---
+  11:15:39 AM  ended: Completed after 67 s
+  LARK-SUMMARY check=drift findings=0 checked=4 session=running
+prediction 1: True
+INJECT at 11:15:43 AM EST: created job-lark-keepwarm in cae-lark (trigger Manual, provisioning Succeeded, executions 0)
+next scheduled drift run (sch-lark-drift-4h): 12:00 PM EST
+RESULT: injected; detection is left to the schedule. Next: m7-inc2-detect.ps1 about 15 minutes after that run.
+DONE m7-inc2-break
+
+--- DETECTION, 12-05-2026 11:38:24 AM EST: drift check jobs created after the injection (11:15:43 AM) ---
+STOPPED: no drift check job has run since the injection yet; run this again after the scheduled run
+DONE m7-inc2-detect
+
+--- DETECTION, 12-05-2026 11:39:07 AM EST: drift check jobs created after the injection (11:15:43 AM) ---
+STOPPED: no drift check job has run since the injection yet; run this again after the scheduled run
+DONE m7-inc2-detect
+
+--- DETECTION, 12-05-2026 11:43:43 AM EST: drift check jobs created after the injection (11:15:43 AM) ---
+STOPPED: no drift check job has run since the injection yet; run this again after the scheduled run
+DONE m7-inc2-detect
+
+--- DETECTION, 12-05-2026 11:56:45 AM EST: drift check jobs created after the injection (11:15:43 AM) ---
+STOPPED: no drift check job has run since the injection yet; run this again after the scheduled run
+DONE m7-inc2-detect
+
+--- DETECTION, 12-05-2026 12:06:09 PM EST: drift check jobs created after the injection (11:15:43 AM) ---
+  job created 12:00:17 PM, started 12:01:43 PM, ended 12:01:56 PM, status Completed, startedBy ''
+    LARK-FINDING check=drift severity=medium resource=job-lark-keepwarm detail=keep-warm job present; it keeps the free SQL database from pausing (INC-010)
+    LARK-SUMMARY check=drift findings=1 checked=5 session=running
+prediction 2 (exactly the keep-warm finding, checked=5): True
+--- log-lark: keep-warm rows in the last 6 hours: 1 ---
+  written 12:01:56 PM, ingested 12:02:39 PM: LARK-FINDING check=drift severity=medium resource=job-lark-keepwarm detail=keep-warm job present; it keeps the free SQL database from pausing (INC-010)
+RESULT: PASS (the scheduled run caught the keep-warm job and the row is in log-lark; next: the alert email, then m7-inc2-fix)
+DONE m7-inc2-detect
+
+--- REMEDIATION, 12-05-2026 12:14:58 PM EST: delete the hand-made job (a redeploy would not remove it) ---
+  job-lark-keepwarm executions before delete: 0 (expect 0: it was never started)
+  DELETE at 12:15:23 PM EST: job-lark-keepwarm
+  jobs now: job-lark-dnscheck, job-lark-drill, job-lark-migrate
+--- drift check after the fix ---
+  12:30:34 PM  ended: Running after 908 s
+RESULT: FAIL, see above
+DONE m7-inc2-fix
+
+--- CORRECTION, 12-05-2026 12:31:40 PM EST: the FAIL above is not a drift result. Start-LarkRunbook.ps1 stops waiting after 900 s, and the job was still Running. Reading that job now (no new run): ---
+  job created 12:15:28 PM, started 12:30:36 PM, ended 12:30:45 PM, status Completed, queued 908 s, ran 9 s
+    LARK-SUMMARY check=drift findings=0 checked=4 session=running
+RESULT: PASS (clean again: findings=0 checked=4); next: the teardown workflow, then m7-inc2-wrapup.ps1
+DONE m7-inc2-verify
+
+--- after teardown, independent check, 12-05-2026 12:33:18 PM EST ---
+rg-lark-app resources: 13 (expect 0); rg-lark-app-infra exists: true (expect false)
+drift check: 12:34:07 PM  ended: Completed after 46 s
+  LARK-SUMMARY check=drift findings=0 checked=4 session=running
+RESULT: FAIL, see above
+DONE m7-inc2-wrapup
+
+--- after teardown, independent check, 12-05-2026 01:08:43 PM EST ---
+rg-lark-app resources: 0 (expect 0); rg-lark-app-infra exists: false (expect false)
+drift check: 01:09:35 PM  ended: Completed after 48 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+RESULT: PASS (session ended: nothing left in rg-lark-app, rg-lark-app-infra gone, drift check session=none)
+DONE m7-inc2-wrapup
+
+--- NOTES and ALERT (recorded 12-05-2026 4:20 PM EST) ---
+  The four DETECTION sections that STOPPED at 11:38-11:56 AM ran before the 12:00 PM scheduled run; they read only and changed nothing.
+  The scheduled job's startedBy field came back empty; what shows it was the schedule is its creation at 12:00:17 PM, when no script started a drift check.
+  The first after-teardown check (12:33 PM) ran 1 minute into the teardown, so it saw the session still there; the second (1:08 PM) is the real result.
+  The fix's FAIL at 12:30 PM was Start-LarkRunbook.ps1's 900 s wait limit: that job queued 908 s and ran 9 s (CORRECTION above). The limit is now 1,800 s,
+  matching Microsoft's SLA that 99.9% of Automation jobs start within 30 minutes.
+  ALERT, read from the ag-lark-ops inbox (EST; IDs not copied):
+  12:16:29 PM  Fired  alert-lark-ops-finding (Sev3, log-lark): metric value 1 = exactly the keep-warm row (written 12:01:56 PM, ingested 12:02:39 PM).
+               The 12:01 evaluation ran before the row arrived, so the 12:16 evaluation sent it.
+  RESULT: PASS. All four predictions held: clean 0, the scheduled run caught exactly the keep-warm job, the alert fired with 1 row, the job never ran.
+DONE m7-02 evidence

@@ -16,7 +16,7 @@ param(
     [hashtable]$Parameters = @{},
     [string]$ResourceGroup = 'rg-lark-ops',
     [string]$AccountName = 'aa-lark-ops',
-    [int]$TimeoutSeconds = 900
+    [int]$TimeoutSeconds = 1800   # Azure Automation SLA: 99.9% of jobs start within 30 minutes; queue waits of 512 s and 908 s seen (m3-04, m7-02)
 )
 $ErrorActionPreference = 'Stop'
 $api = '?api-version=2024-10-23'

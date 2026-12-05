@@ -1,5 +1,5 @@
 // larkspur-ops-automation, M1: Automation account, PowerShell 7.6 runtime environment, job logs to log-lark.
-// M2: weekly access report schedule. M3: drift check schedule.
+// M2: weekly access report schedule. M3: drift check schedule. M4: cost guard (daily). M5: hygiene report (weekly).
 // Built first in the portal (M1 steps 1-3), then written here to match it; what-if proves the match.
 
 @description('Region')
@@ -19,6 +19,12 @@ param accessReportStartTime string
 
 @description('First run of the 4-hourly drift check: ISO 8601 with offset, at least 5 minutes in the future when the schedule is created')
 param driftCheckStartTime string
+
+@description('First run of the daily cost guard: ISO 8601 with offset, at least 5 minutes in the future when the schedule is created')
+param costGuardStartTime string
+
+@description('First run of the weekly hygiene report: ISO 8601 with offset, at least 5 minutes in the future when the schedule is created')
+param hygieneReportStartTime string
 
 // Runtime environments accept at most 3 tags (deploy error 11-22-2026: "RuntimeEnvironmentTags with value 5 cannot
 // be greater than 3"), so they get the three that cost reporting and ownership need.
@@ -119,6 +125,9 @@ resource jobLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
 
 // M2: the weekly access report. Built first in the portal (m2-04), then written here to match Azure's stored form.
 // Schedules are not tracked resources, so they carry no tags.
+// The links between runbooks and these schedules are NOT declared here (M4-M7): publishing a runbook replaces its
+// links under new IDs (m4-m5-02), so a link name in this template goes stale and the next deploy would link the
+// runbook twice. scripts/Sync-LarkJobSchedules.ps1 keeps them, from infra/job-schedules.psd1.
 resource weeklyAccess 'Microsoft.Automation/automationAccounts/schedules@2024-10-23' = {
   parent: account
   name: 'sch-lark-weekly-access'
@@ -136,26 +145,9 @@ resource weeklyAccess 'Microsoft.Automation/automationAccounts/schedules@2024-10
   }
 }
 
-// The link between runbook and schedule. Its name must be a GUID; guid() keeps it the same on every deploy.
-// The runbook itself is published by scripts/Publish-LarkRunbook.ps1, so it must exist before this deploys.
-resource weeklyAccessLink 'Microsoft.Automation/automationAccounts/jobSchedules@2024-10-23' = {
-  parent: account
-  name: guid(account.id, 'Invoke-LarkAccessReport', weeklyAccess.name)
-  properties: {
-    runbook: {
-      name: 'Invoke-LarkAccessReport'
-    }
-    schedule: {
-      name: weeklyAccess.name
-    }
-    runOn: ''
-  }
-}
-
 // M3: the drift check, every 4 hours (4 and 8 AM, 12, 4 and 8 PM, 12 AM Eastern). A Larkspur session lasts a few
 // hours, so a daily run would usually miss a mid-session change (INC-008). With no session the run skips in seconds.
-// m3-02 proved that resending an unchanged schedule (even after its start time) and an unchanged job link under the
-// same GUID are both accepted, so redeploying this template is safe.
+// Redeploying a schedule is safe, even after its start time (m3-02).
 resource driftEvery4h 'Microsoft.Automation/automationAccounts/schedules@2024-10-23' = {
   parent: account
   name: 'sch-lark-drift-4h'
@@ -168,17 +160,34 @@ resource driftEvery4h 'Microsoft.Automation/automationAccounts/schedules@2024-10
   }
 }
 
-resource driftEvery4hLink 'Microsoft.Automation/automationAccounts/jobSchedules@2024-10-23' = {
+// M4: the cost guard, daily at 6:00 AM Eastern (budget spend updates about once a day, m4-01).
+resource costDaily 'Microsoft.Automation/automationAccounts/schedules@2024-10-23' = {
   parent: account
-  name: guid(account.id, 'Invoke-LarkDriftCheck', driftEvery4h.name)
+  name: 'sch-lark-cost-daily'
   properties: {
-    runbook: {
-      name: 'Invoke-LarkDriftCheck'
+    description: 'Cost guard, daily 6:00 AM Eastern'
+    startTime: costGuardStartTime
+    frequency: 'Day'
+    interval: 1
+    timeZone: 'America/New_York'
+  }
+}
+
+// M5: the hygiene report, Mondays 7:30 AM Eastern (after the 7:00 AM access report).
+resource weeklyHygiene 'Microsoft.Automation/automationAccounts/schedules@2024-10-23' = {
+  parent: account
+  name: 'sch-lark-weekly-hygiene'
+  properties: {
+    description: 'Weekly hygiene report, Monday 7:30 AM Eastern'
+    startTime: hygieneReportStartTime
+    frequency: 'Week'
+    interval: 1
+    timeZone: 'America/New_York'
+    advancedSchedule: {
+      weekDays: [
+        'Monday'
+      ]
     }
-    schedule: {
-      name: driftEvery4h.name
-    }
-    runOn: ''
   }
 }
 

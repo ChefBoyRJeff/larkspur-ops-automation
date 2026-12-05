@@ -1,0 +1,134 @@
+=== M7-01 incident: the Automation identity loses its Reader role, 12-05-2026 09:43:08 AM EST ===
+PREDICTION (written before the change): with Reader removed, the identity keeps Cost Management Reader, which can read resource groups but not Container Apps.
+  So the drift check fails with HTTP 403 on its first Microsoft.App read, writes one LARK-ERROR line, and the job ends Failed.
+  Microsoft: role removals can take up to 10 minutes to take effect, so the first runs may still pass.
+  The failed-job alert (TotalJob, Status = Failed, every 5 min) emails ag-lark-ops about 5-10 minutes after the first failed job.
+identity's role assignments before: Cost Management Reader at subscription; Reader at subscription
+BREAK at 09:43:19 AM EST: removed the identity's Reader assignment at subscription scope (Cost Management Reader kept)
+run 1 (1 min after the change): 09:44:26 AM  ended: Completed after 67 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+run 2 (4 min after the change): 09:47:35 AM  ended: Completed after 68 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+run 3 (7 min after the change): 09:50:32 AM  ended: Completed after 56 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+run 4 (10 min after the change): 09:53:19 AM  ended: Completed after 46 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+run 5 (13 min after the change): 09:56:05 AM  ended: Completed after 45 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+RESULT: the drift check did not fail within the runs above (prediction not met yet). Run m7-inc1-fix.ps1 to restore the role either way.
+DONE m7-inc1-break
+
+--- DIAGNOSIS, 12-05-2026 10:03:16 AM EST: the prediction was wrong (5 runs passed, up to 13 min after the change). Hypotheses: (1) another scope still grants read; (2) slower propagation; (3) the removal did not apply. ---
+identity's role assignments now, all scopes incl. inherited: 1
+  Cost Management Reader at subscription
+ARM API, assignments that apply to the subscription for the identity: 1 (72fafb9e... at subscription)
+activity log 9:30 AM to now: 12 events; role assignment events: 2
+  09:43:18 AM  Microsoft.Authorization/roleAssignments/delete  Started  caller <email>
+  09:43:20 AM  Microsoft.Authorization/roleAssignments/delete  Succeeded  caller <email>
+drift check now: 10:04:09 AM  ended: Completed after 45 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+DONE m7-inc1-diag
+
+--- TEST, 12-05-2026 10:06:02 AM EST: hypothesis 4 (new): with no session, the drift check only lists an empty Container Apps collection, which may not need the read permission. Runbooks whose reads need Reader: ---
+  expected if hypothesis 4 holds: cost guard (reads SQL servers) and access report (reads role assignments) FAIL; Test-LarkIdentity (lists resource groups, allowed by Cost Management Reader) passes
+Invoke-LarkCostGuard: 10:06:58 AM  ended: Completed after 56 s
+  LARK-SUMMARY check=cost findings=1 checked=5 database=not-found free_remaining=unknown burn_2h=0
+Invoke-LarkAccessReport: 10:07:56 AM  ended: Completed after 57 s
+  LARK-SUMMARY check=access findings=0 checked=0 directory=available
+Test-LarkIdentity: 10:09:05 AM  ended: Completed after 67 s
+  LARK-HELLO resource groups visible: 11
+  LARK-HELLO write refused as expected (AuthorizationFailed): least privilege holds
+DONE m7-inc1-test
+
+--- PREVENTION, 12-05-2026 10:16:52 AM EST: every check first reads its own Automation account (Assert-LarkReadAccess) and fails if refused; the access report also fails if it sees no role assignments at all ---
+  why this read: Cost Management Reader (the role left) grants Microsoft.Consumption, Microsoft.CostManagement and resource group reads, but nothing under Microsoft.Automation (Microsoft Learn, built-in roles). A single-resource GET is refused outright, not filtered to empty.
+  hypothesis to test: with Reader still removed, all 4 checks now end Failed with "cannot read its own Automation account (HTTP 403)", and the failed-job alert fires
+files: hashes match what was tested
+  no errors or warnings
+Tests Passed: 107, Failed: 0, Skipped: 4, Inconclusive: 0, NotRun: 0
+ALL CHECKS PASSED
+precondition: identity's roles now: Cost Management Reader
+--- publish ---
+10:17:17 AM  built ok: runbooks/Invoke-LarkDriftCheck.ps1 (shared helpers inlined), 13456 bytes, sha256 9bc89afe814c
+10:17:24 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 9bc89afe814c matches the built text
+10:17:26 AM  links: Invoke-LarkDriftCheck <-> sch-lark-drift-4h linked once (ok)
+10:17:26 AM  built ok: runbooks/Invoke-LarkAccessReport.ps1 (shared helpers inlined), 12538 bytes, sha256 a9dce0751601
+10:17:33 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 a9dce0751601 matches the built text
+10:17:35 AM  links: Invoke-LarkAccessReport <-> sch-lark-weekly-access linked once (ok)
+10:17:35 AM  built ok: runbooks/Invoke-LarkCostGuard.ps1 (shared helpers inlined), 15251 bytes, sha256 f41d00114b87
+10:17:43 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 f41d00114b87 matches the built text
+10:17:45 AM  links: Invoke-LarkCostGuard <-> sch-lark-cost-daily linked once (ok)
+10:17:45 AM  built ok: runbooks/Invoke-LarkHygieneReport.ps1 (shared helpers inlined), 13159 bytes, sha256 6a3a3f15fe79
+10:17:52 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 6a3a3f15fe79 matches the built text
+10:17:54 AM  links: Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene linked once (ok)
+job links after publish: 4, each runbook-schedule pair once: True
+--- runs, 10:17:55 AM EST: expected Failed ---
+Invoke-LarkDriftCheck: 10:18:40 AM  ended: Failed after 45 s
+  10:18:40 AM  exception: check drift failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01) (check drift failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01))
+  LARK-ERROR check=drift detail=the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01)
+Invoke-LarkAccessReport: 10:19:15 AM  ended: Failed after 34 s
+  10:19:15 AM  exception: check access failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01) (check access failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01))
+  LARK-ERROR check=access detail=the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01)
+Invoke-LarkCostGuard: 10:20:02 AM  ended: Failed after 45 s
+  10:20:02 AM  exception: check cost failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01) (check cost failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01))
+  LARK-ERROR check=cost detail=the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01)
+Invoke-LarkHygieneReport: 10:21:32 AM  ended: Failed after 90 s
+  10:21:32 AM  exception: check hygiene failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01) (check hygiene failed: the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01))
+  LARK-ERROR check=hygiene detail=the identity cannot read its own Automation account (HTTP 403): it has probably lost its Reader role, and list results would come back empty instead of failing (m7-01)
+failed closed with the canary error: 4 of 4
+RESULT: PASS (the silent failure is now a loud one; next: the failed-job alert email, then restore Reader)
+DONE m7-inc1-fix
+
+--- REMEDIATION, 12-05-2026 10:25:15 AM EST: restore Reader through the gated Bicep deploy (main.bicep declares it; nothing is granted by hand) ---
+files: hashes match the deployed templates (unchanged since m45-deploy)
+--- what-if (changes only) ---
+Modify   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Create   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-cost-daily
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access
+Modify   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-hygiene
+gate: no deletes, exactly 1 create (role assignment for the Reader role definition); the Modify lines are the known what-if noise seen in m4-m5-02 -> deploying
+deployment lark-ops-main: Succeeded in 37 s, finished 10:26:13 AM EST
+identity's roles now: Cost Management Reader, Reader
+--- Sync-LarkJobSchedules.ps1 (expect 4 x linked once) ---
+  10:26:18 AM  links: Invoke-LarkAccessReport <-> sch-lark-weekly-access linked once (ok)
+  10:26:18 AM  links: Invoke-LarkCostGuard <-> sch-lark-cost-daily linked once (ok)
+  10:26:18 AM  links: Invoke-LarkDriftCheck <-> sch-lark-drift-4h linked once (ok)
+  10:26:18 AM  links: Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene linked once (ok)
+--- verification, 10:26:18 AM EST: drift check until it completes (retry every 2 min, up to 6 tries) ---
+Invoke-LarkDriftCheck: 10:27:15 AM  ended: Completed after 56 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+  read access is back on try 1, 1.7 min after the deploy started
+Invoke-LarkAccessReport: 10:28:01 AM  ended: Completed after 45 s
+  LARK-SUMMARY check=access findings=4 checked=31 directory=available
+Invoke-LarkCostGuard: 10:32:09 AM  ended: Completed after 247 s
+  LARK-SUMMARY check=cost findings=0 checked=5 database=Paused free_remaining=99418 burn_2h=0
+access report sees role assignments again (checked > 0): True
+cost guard sees the database again (database=Paused or Online, not not-found): True
+RESULT: PASS (Reader restored through Bicep; all three read paths work; next: the RESOLVED emails)
+DONE m7-inc1-restore
+
+--- FINDING from TEST above (recorded 12-05-2026 10:50 AM EST; the test script printed the runs but no conclusion) ---
+  hypothesis 4 was wrong too: the cost guard and access report did NOT fail. Without Reader, Azure answered their list calls with HTTP 200 and an EMPTY list
+  (SQL servers in rg-lark-data: none; role assignments: none), so every check reported "nothing wrong": access checked=0, drift session=none, cost database=not-found.
+  Test-LarkIdentity passed because Cost Management Reader includes resource group reads (11 visible) and the write was still refused.
+  Conclusion: a lost read role is a SILENT failure for these checks. The failed-job alert cannot see it, because no job fails. Prevention: see PREVENTION below.
+  (The break script's last line names m7-inc1-fix.ps1 as the restore step; once the prevention step was added, the restore became m7-inc1-restore.ps1.)
+
+--- ALERTS, read from the ag-lark-ops inbox (Azure Monitor emails; times converted to EST; alert and subscription IDs not copied) ---
+  10:16:27 AM  Fired     alert-lark-ops-finding (Sev3, log-lark): 1 LARK-FINDING row = the cost guard's misleading "database not found" finding from 10:06 AM.
+               Before the fix this was the ONLY signal, it arrived about 33 min after the role was removed, and it named the wrong cause.
+  10:25:42 AM  Fired     alert-lark-ops-job-failed (Sev2): Runbook = Invoke-LarkCostGuard, Status = Failed, value 1
+  10:25:43 AM  Fired     alert-lark-ops-job-failed (Sev2): Runbook = Invoke-LarkDriftCheck, Status = Failed, value 1
+  10:25:43 AM  Fired     alert-lark-ops-job-failed (Sev2): Runbook = Invoke-LarkHygieneReport, Status = Failed, value 1
+  10:25:44 AM  Fired     alert-lark-ops-job-failed (Sev2): Runbook = Invoke-LarkAccessReport, Status = Failed, value 1
+               = 4 of 4 series, 4 to 7 min after the failed runs (10:18:40 to 10:21:32 AM)
+  10:31:28 AM  Fired     alert-lark-ops-finding (Sev3, log-lark): after the restore, the access report's 4 normal findings (10:28 AM run: 31 checked, 4 findings, the m2-03 baseline)
+  10:40:41 AM  Resolved  alert-lark-ops-job-failed: Invoke-LarkHygieneReport, value 0
+  10:40:42 AM  Resolved  alert-lark-ops-job-failed: Invoke-LarkCostGuard, value 0
+  10:40:44 AM  Resolved  alert-lark-ops-job-failed: Invoke-LarkAccessReport, value 0
+  10:40:44 AM  Resolved  alert-lark-ops-job-failed: Invoke-LarkDriftCheck, value 0
+  RESULT: PASS. With the prevention in place, losing the read role ends every check Failed, the failed-job alert fires for each, and each resolves after the restore.
+DONE m7-01 evidence

@@ -1,0 +1,71 @@
+=== M7-03 incident: a role assignment outlives its principal, 12-05-2026 10:53:33 AM EST ===
+PREDICTION (written before the change):
+  1. While the group exists, the access report checks 32 assignments (31 + 1) with the same 4 findings: Reader on a resource group, held by a group, matches no rule.
+  2. After the group is deleted, Microsoft Graph directoryObjects/getByIds no longer returns it (hypothesis: a soft-deleted group lives under directory/deletedItems, not in getByIds),
+     so the report adds exactly one finding: LARK-FINDING check=access severity=medium resource=rg:rg-lark-ops detail=Reader assigned to a Group that no longer exists (created <date>).
+  3. That finding reaches log-lark and the finding alert (every 15 min) emails ag-lark-ops.
+  Microsoft Learn: deleting a principal does not remove its role assignments; the portal lists them as "Identity not found" (Understand Azure role assignments).
+  Baseline: m7-01 at 10:28 AM, access report 31 checked, 4 findings (same as m2-03).
+CREATE at 10:53:38 AM EST: security group grp-lark-m7-deleted-principal (securityEnabled True, mailEnabled False, 0 members)
+STOPPED: az role assignment create failed: ERROR: (PrincipalNotFound) Principal <id> does not exist in the directory <guid>. Check that you have the correct principal ID. If you are creating this principal and then immediately assigning a role, this error might be related to a replication delay. In this case, set the role assignment principalType property to a value, such as ServicePrincipal, User, or Group.  See https://aka.ms/docs-principaltype Code: PrincipalNotFound Message: Principal <id> does not exist in the directory <guid>. Check that you have the correct principal ID. If you are creating this principal and then immediately assigning a role, this error might be related to a replication delay. In this case, set the role assignment principalType property to a value, such as ServicePrincipal, User, or Group.  See https://aka.ms/docs-principaltype (run m7-inc3-fix.ps1 to clean up whatever was created)
+DONE m7-inc3-break
+
+=== RETRY, 12-05-2026 10:56:25 AM EST: the first attempt stopped at the role assignment (PrincipalNotFound, see above) ===
+  cause: Entra replication delay. Microsoft Learn (Troubleshoot Azure RBAC): a principal created moments ago may not have replicated to the region that handles the role assignment.
+  setting principalType (done: Group) is the documented mitigation for users and service principals; for this group it was not enough, so this run retries on PrincipalNotFound (6 tries, 30 s apart).
+PREDICTION (written before the change):
+  1. While the group exists, the access report checks 32 assignments (31 + 1) with the same 4 findings: Reader on a resource group, held by a group, matches no rule.
+  2. After the group is deleted, Microsoft Graph directoryObjects/getByIds no longer returns it (hypothesis: a soft-deleted group lives under directory/deletedItems, not in getByIds),
+     so the report adds exactly one finding: LARK-FINDING check=access severity=medium resource=rg:rg-lark-ops detail=Reader assigned to a Group that no longer exists (created <date>).
+  3. That finding reaches log-lark and the finding alert (every 15 min) emails ag-lark-ops.
+  Microsoft Learn: deleting a principal does not remove its role assignments; the portal lists them as "Identity not found" (Understand Azure role assignments).
+  Baseline: m7-01 at 10:28 AM, access report 31 checked, 4 findings (same as m2-03).
+REUSE: the group the first attempt created, grp-lark-m7-deleted-principal (securityEnabled True, mailEnabled False)
+  role assignment created on try 1
+ASSIGN at 10:56:31 AM EST: Reader on rg-lark-ops to grp-lark-m7-deleted-principal
+access report (group exists): 10:57:27 AM  ended: Completed after 56 s
+  LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+  LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+  LARK-SUMMARY check=access findings=4 checked=32 directory=available
+prediction 1 (32 checked, 4 findings, no deleted-principal finding): True
+DELETE at 10:57:30 AM EST: group grp-lark-m7-deleted-principal deleted; its Reader assignment on rg-lark-ops left in place
+  directory/deletedItems: the group IS there (soft-deleted, restorable for 30 days)
+  the assignment still exists after the delete: True
+access report (group deleted, try 1): 10:58:29 AM  ended: Completed after 56 s
+  LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+  LARK-FINDING check=access severity=medium resource=rg:rg-lark-ops detail=Reader assigned to a Group that no longer exists (created 12-05-2026)
+  LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+  LARK-SUMMARY check=access findings=5 checked=32 directory=available
+prediction 2 (32 checked, 5 findings, the deleted-principal finding): True
+RESULT: PASS (the report caught the orphaned assignment; next: the finding alert email, then m7-inc3-fix)
+DONE m7-inc3-break
+
+--- DETECTION in log-lark, 11:00:24 AM EST: deleted-principal rows in the last 3 hours: 1 ---
+  written 10:58:20 AM, ingested 11:00:24 AM: LARK-FINDING check=access severity=medium resource=rg:rg-lark-ops detail=Reader assigned to a Group that no longer exists (created 12-05-2026)
+--- REMEDIATION, 12-05-2026 11:00:24 AM EST: remove the orphaned assignment; make sure the temporary group is gone for good ---
+  assignment found: Reader on rg-lark-ops, principal type Group, principal name '' (empty = identity not found)
+  DELETE at 11:00:30 AM EST: orphaned Reader assignment on rg-lark-ops removed
+  assignment exists now: False
+  PURGE at 11:00:34 AM EST: the soft-deleted group removed from deleted items (it could otherwise be restored for 30 days)
+  group now: active no, in deleted items no
+access report (after the fix): 11:02:06 AM  ended: Completed after 90 s
+  LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+  LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+  LARK-SUMMARY check=access findings=4 checked=31 directory=available
+RESULT: PASS (back to the baseline: 31 checked, 4 findings; nothing left in the tenant)
+DONE m7-inc3-fix
+
+--- ALERT, read from the ag-lark-ops inbox (time converted to EST; alert and subscription IDs not copied) ---
+  11:01:27 AM  Fired  alert-lark-ops-finding (Sev3, log-lark): metric value 9 = the 10:57 AM run's 4 standing findings + the 10:58 AM run's 5 (4 + the deleted-principal finding)
+  The email carries only a row count; the deleted-principal row itself is shown in DETECTION above (written 10:58:20 AM, ingested 11:00:24 AM).
+  Timing: finding written 10:58:20 AM -> ingested 2 min later -> email 3 min after that (11:01:27 AM).
+  Note: the access report's 4 standing findings (Owner and User Access Administrator held directly by a user) fire this alert on every access report run,
+  so the alert alone does not single out a new problem; the row and the LARK-SUMMARY findings count (5 vs the baseline 4) do.
+  RESULT: PASS. All three predictions held; the deleted-principal rule is now proven on real data (open since m2-03).
+DONE m7-03 evidence
