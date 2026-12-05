@@ -1,0 +1,106 @@
+=== M2-04 portal-built schedule, job schedule and failed-job alert as Azure stores them, 12-04-2026 11:35:18 AM EST ===
+== schedules
+[
+  {
+    "name": "sch-lark-weekly-access",
+    "properties": {
+      "advancedSchedule": {
+        "monthDays": null,
+        "monthlyOccurrences": null,
+        "weekDays": [
+          "Monday"
+        ]
+      },
+      "creationTime": "2026-12-04T16:24:50.5133333+00:00",
+      "description": "Weekly access report, Monday 7:00 AM Eastern",
+      "expiryTime": "9999-12-31T18:59:00-05:00",
+      "expiryTimeOffsetMinutes": -300.0,
+      "frequency": "Week",
+      "interval": 1,
+      "isEnabled": true,
+      "lastModifiedTime": "2026-12-04T16:24:50.5133333+00:00",
+      "nextRun": "2026-12-07T07:00:00-05:00",
+      "nextRunOffsetMinutes": -300.0,
+      "startTime": "2026-12-07T07:00:00-05:00",
+      "startTimeOffsetMinutes": -300.0,
+      "timeZone": "America/New_York"
+    }
+  }
+]
+== job schedules (runbook <-> schedule links)
+[
+  {
+    "name": null,
+    "properties": {
+      "jobScheduleId": "<guid>",
+      "parameters": null,
+      "runOn": "",
+      "runbook": {
+        "name": "Invoke-LarkAccessReport"
+      },
+      "schedule": {
+        "name": "sch-lark-weekly-access"
+      }
+    }
+  }
+]
+== alert rule alert-lark-ops-job-failed (full resource)
+{
+  "id": "/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/microsoft.insights/metricAlerts/alert-lark-ops-job-failed",
+  "location": "global",
+  "name": "alert-lark-ops-job-failed",
+  "properties": {
+    "actions": [
+      {
+        "actionGroupId": "/subscriptions/<guid>/resourcegroups/rg-lark-data/providers/microsoft.insights/actiongroups/ag-lark-ops",
+        "webHookProperties": {}
+      }
+    ],
+    "autoMitigate": true,
+    "criteria": {
+      "allOf": [
+        {
+          "criterionType": "StaticThresholdCriterion",
+          "dimensions": [
+            {
+              "name": "Runbook",
+              "operator": "Include",
+              "values": [
+                "Invoke-LarkAccessReport",
+                "Test-LarkFailure"
+              ]
+            },
+            {
+              "name": "Status",
+              "operator": "Include",
+              "values": [
+                "Failed"
+              ]
+            }
+          ],
+          "metricName": "TotalJob",
+          "metricNamespace": "Microsoft.Automation/automationAccounts",
+          "name": "Metric1",
+          "operator": "GreaterThan",
+          "skipMetricValidation": false,
+          "threshold": 0.0,
+          "timeAggregation": "Total"
+        }
+      ],
+      "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria"
+    },
+    "description": "A Larkspur ops runbook job failed (filtered to the project's runbook names; an unfiltered rule also counts hidden system runbooks)",
+    "enabled": true,
+    "evaluationFrequency": "PT5M",
+    "scopes": [
+      "/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops"
+    ],
+    "severity": 2,
+    "targetResourceRegion": "eastus",
+    "targetResourceType": "Microsoft.Automation/automationAccounts",
+    "windowSize": "PT5M"
+  },
+  "tags": {},
+  "type": "Microsoft.Insights/metricAlerts"
+}
+DONE m2-export

@@ -1,4 +1,5 @@
-// larkspur-ops-automation, M1: the platform for the ops runbooks.
+// larkspur-ops-automation: the platform for the ops runbooks (M1), the weekly access report's schedule and the
+// failed-job alert (M2).
 // Subscription scope: the resource group, the module that builds the Automation account, and the managed
 // identity's two read-only roles at subscription scope (the checks need to see every resource group).
 targetScope = 'subscription'
@@ -14,6 +15,18 @@ param workspaceResourceGroup string
 
 @description('Larkspur Log Analytics workspace that receives the job logs')
 param workspaceName string
+
+@description('First run of the weekly access report (ISO 8601 with offset)')
+param accessReportStartTime string
+
+@description('Resource group of the existing Larkspur action group')
+param actionGroupResourceGroup string
+
+@description('Existing Larkspur action group that the alerts notify')
+param actionGroupName string
+
+@description('Runbook names watched by the failed-job alert')
+param monitoredRunbooks array
 
 // Built-in role definition IDs (the same in every tenant).
 var roleIds = {
@@ -35,6 +48,20 @@ module automation 'modules/automation.bicep' = {
     tags: tags
     workspaceResourceGroup: workspaceResourceGroup
     workspaceName: workspaceName
+    accessReportStartTime: accessReportStartTime
+  }
+}
+
+module alerts 'modules/alerts.bicep' = {
+  name: 'lark-ops-alerts'
+  scope: rg
+  params: {
+    location: location
+    tags: tags
+    automationAccountName: automation.outputs.automationAccountName
+    actionGroupResourceGroup: actionGroupResourceGroup
+    actionGroupName: actionGroupName
+    monitoredRunbooks: monitoredRunbooks
   }
 }
 

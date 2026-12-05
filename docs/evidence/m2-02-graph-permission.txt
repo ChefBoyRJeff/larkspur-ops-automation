@@ -1,0 +1,14 @@
+=== M2-02 Graph permission Directory.Read.All for aa-lark-ops's identity, 12-04-2026 10:47:36 AM EST ===
+identity: service principal 'aa-lark-ops', type ManagedIdentity
+STOPPED: az rest --method failed: -o was unexpected at this time.
+C:\Development\larkspur-ops-automation>  "C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\\..\python.exe" -IBm azure.cli rest --method get --url https://graph.microsoft.com/v1.0/servicePrincipals(appId='<guid>') -o json --only-show-errors
+DONE m2-graph
+
+--- CORRECTION, 12-04-2026 11:07:11 AM EST: the attempt above stopped before any change. az is az.cmd (cmd.exe); the unquoted URL servicePrincipals(appId='...') ended a cmd block at ')'. Retried with a $filter URL, which contains spaces and is passed quoted. ---
+identity: service principal 'aa-lark-ops', type ManagedIdentity
+Microsoft Graph app role: Directory.Read.All - Read directory data
+app role assignments before: 0
+granted at 11:07:17 AM: resource 'Microsoft Graph', principal 'aa-lark-ops'
+app role assignment: Microsoft Graph / Directory.Read.All (created 12/04/2026 16:07:18)
+Azure roles unchanged: Cost Management Reader, Reader
+DONE m2-graph

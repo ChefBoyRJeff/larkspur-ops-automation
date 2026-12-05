@@ -1,0 +1,46 @@
+=== M2-08 log delivery: Automation job rows and LARK-* lines in log-lark (closes M1-08), 12-04-2026 10:18:01 PM EST ===
+--- Q1: every Automation job row (JobLogs), last 15 days; times EST; lagMin = minutes from the event to ingestion ---
+ResultType    RunbookName_s            TableName      Est                           LagMin
+------------  -----------------------  -------------  ----------------------------  --------
+Created       Test-LarkIdentity        PrimaryResult  2026-11-22T23:12:58.490787Z   4.2
+Started       Test-LarkIdentity        PrimaryResult  2026-11-22T23:13:44.4475304Z  1
+Completed     Test-LarkIdentity        PrimaryResult  2026-11-22T23:14:05.900679Z   3.1
+Created       Test-LarkIdentity        PrimaryResult  2026-12-04T10:29:06.1800425Z  2
+Started       Test-LarkIdentity        PrimaryResult  2026-12-04T10:29:34.1106812Z  1.8
+Completed     Test-LarkIdentity        PrimaryResult  2026-12-04T10:29:51.2164365Z  1.5
+Created       Invoke-LarkAccessReport  PrimaryResult  2026-12-04T11:21:08.9764288Z  1.7
+Started       Invoke-LarkAccessReport  PrimaryResult  2026-12-04T11:21:58.6061209Z  1.2
+Completed     Invoke-LarkAccessReport  PrimaryResult  2026-12-04T11:22:09.8173136Z  2.1
+Created       Test-LarkFailure         PrimaryResult  2026-12-04T11:47:39.9007385Z  1.5
+Started       Test-LarkFailure         PrimaryResult  2026-12-04T11:48:18.4306832Z  1.6
+Failed        Test-LarkFailure         PrimaryResult  2026-12-04T11:48:18.7735008Z  1.2
+--- Q2: job stream lines for the last 2 days, by runbook and kind (counts only; the finding text stays in log-lark) ---
+STOPPED: az monitor log-analytics query failed: ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SyntaxError",
+    "message": "A recognition error occurred in the query.",
+    "innererror": {
+        "code": "SYN0002",
+        "message": "Query could not be parsed at 'kind' on line [1,135]",
+        "line": 1,
+        "pos": 135,
+        "token": "kind"
+    }
+}
+DONE m2-logs
+
+--- CORRECTION, 12-04-2026 10:19:10 PM EST: Q2 failed to parse because 'kind' is a reserved KQL word (as 'last' was in M1-08). Re-run with column 'lineType'. ---
+--- NOTE: Q1's Est values are Eastern time; az's table output appends 'Z' to every datetime, which is wrong here (23:12 = 11:12 PM EST). ---
+--- Q2: job stream lines for the last 2 days, by runbook and line type (counts only; the finding text stays in log-lark) ---
+RunbookName_s            StreamType_s    TableName      LastSeen                      LineType      Lines
+-----------------------  --------------  -------------  ----------------------------  ------------  -------
+Invoke-LarkAccessReport  Output          PrimaryResult  2026-12-04T11:22:09.6885641Z  LARK-FINDING  4
+Invoke-LarkAccessReport  Output          PrimaryResult  2026-12-04T11:22:09.7504441Z  LARK-SUMMARY  1
+Test-LarkFailure         Output          PrimaryResult  2026-12-04T11:48:18.689956Z   LARK-other    1
+Test-LarkIdentity        Output          PrimaryResult  2026-12-04T10:29:51.1462654Z  LARK-other    14
+
+M1-08 conclusion: CLOSED. Every Automation job since 11-22-2026 11:12 PM EST reached log-lark (4 of 4 jobs, 1.0-4.2 min after each event).
+Only the first job (11-22, 10:37 PM) never arrived. Hypothesis, not proven: it ran before the new diagnostic setting took effect; Azure does not backfill events from before a setting applies.
+DONE m2-logs-fix

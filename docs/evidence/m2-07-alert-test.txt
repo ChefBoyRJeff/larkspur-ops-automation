@@ -1,0 +1,45 @@
+=== M2-07 alert test: Test-LarkFailure -> alert-lark-ops-job-failed -> ag-lark-ops, 12-04-2026 11:47:37 AM EST ===
+job started at 11:47:37 AM
+11:47:39 AM  job started for Test-LarkFailure
+11:47:50 AM  status: New
+11:48:01 AM  status: Activating
+11:48:23 AM  status: Failed
+11:48:23 AM  ended: Failed after 45 s
+11:48:23 AM  exception: LARK-TEST deliberate failure (expected): this job must end Failed and the alert must email ag-lark-ops (LARK-TEST deliberate failure (expected): this job must end Failed and the alert must email ag-lark-ops)
+--- job output ---
+LARK-TEST deliberate failure: proving alert-lark-ops-job-failed
+script exit code: 1 (expected 1)
+RESULT: job ended Failed as intended at 11:48:24 AM. Now waiting for the alert email.
+DONE m2-alert-run
+
+--- FIRED email (read from the inbox via the Gmail connector by Claude; address and IDs not copied) ---
+from: azure-noreply (Microsoft Azure), to: the ag-lark-ops email receiver
+subject: Fired:Sev2 Azure Monitor Alert alert-lark-ops-job-failed on aa-lark-ops ( microsoft.automation/automationaccounts ) at 12/4/2026 4:54:06 PM
+fired time (UTC in the email): 4:54:06 PM UTC = 11:54:06 AM EST
+email received: 11:54:11 AM EST
+condition in the email: TotalJob Total GreaterThan 0, Runbook = Test-LarkFailure, Status = Failed, metric value 1
+monitor condition: Fired; severity Sev2; signal type Metric; action group short name larkops
+timing: job Failed 11:48:23 AM -> alert fired 11:54:06 AM (5 min 43 s) -> email delivered 5 s later (5 min 48 s end to end)
+prediction was 5-15 min to fire: MATCH
+
+--- RESOLVED email (read from the inbox via the Gmail connector by Claude; address and IDs not copied) ---
+subject: Resolved:Sev2 Azure Monitor Alert alert-lark-ops-job-failed on aa-lark-ops ( microsoft.automation/automationaccounts ) at 12/4/2026 5:09:05 PM
+resolved time (UTC in the email): 5:09:05 PM UTC = 12:09:05 PM EST
+email received: 12:09:11 PM EST
+timing: fired 11:54:06 AM -> resolved 12:09:05 PM (14 min 59 s, i.e. three 5-minute evaluations with no failed job) -> email delivered 6 s later
+prediction was about 15 min or more after firing (3 clean evaluations in a row): MATCH
+
+--- timeline (EST) ---
+11:47:37 AM  Test-LarkFailure started
+11:48:23 AM  job ended Failed (deliberate)
+11:54:06 AM  alert fired (5 min 43 s after the failure)
+11:54:11 AM  FIRED email delivered
+12:09:05 PM  alert resolved automatically (autoMitigate)
+12:09:11 PM  RESOLVED email delivered
+
+--- Azure Monitor alert record (Microsoft.AlertsManagement), read 12-04-2026 10:15:48 PM EST ---
+alerts from alert-lark-ops-job-failed in the default time range: 1
+alert: alert-lark-ops-job-failed, severity Sev2, monitor condition Resolved, state New, signal Metric, target aa-lark-ops
+  fired:    11:54:06 AM EST (04:54:06 PM UTC)
+  resolved: 12:09:05 PM EST (05:09:05 PM UTC)
+DONE m2-alert-record

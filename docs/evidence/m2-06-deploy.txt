@@ -1,0 +1,59 @@
+=== M2-06 deploy M2 (schedule, job schedule, failed-job alert), 12-04-2026 11:39:57 AM EST ===
+files: hashes match what was reviewed
+job links before: 1
+removed the portal's link Invoke-LarkAccessReport <-> sch-lark-weekly-access at 11:39:59 AM
+deployment lark-ops-main: Succeeded in 38 s
+job links after: 1 (Invoke-LarkAccessReport <-> sch-lark-weekly-access)
+schedule: Week every 1, Monday, next run 12/07/2026 07:00:00, expiry 12/31/9999 18:59:00, enabled True
+alert: enabled True, TotalJob GreaterThan 0, runbooks Invoke-LarkAccessReport,Test-LarkFailure, status Failed, every PT5M, tags 5
+--- what-if after deploy (idempotency) ---
+Note: The result may contain false positive predictions (noise).
+You can help us improve the accuracy of the result by opening an issue here: https://aka.ms/WhatIfIssues
+NOTICE! - Want to get What-if without noise? Move to Deployment Stacks What-If https://aka.ms/stackswhatifGA
+
+Resource and property changes are indicated with these symbols:
+  - Delete
+  ~ Modify
+  = Nochange
+  * Ignore
+  x Noeffect
+
+The deployment will update the following scopes:
+
+Scope: /subscriptions/<guid>
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  ~ Microsoft.Authorization/roleAssignments/<guid> [2022-04-01]
+    ~ properties.principalId:   "<guid>" => "[reference('/subscriptions/<guid>/resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops', '2024-10-23', 'full').identity.principalId]"
+    x properties.principalType: "ServicePrincipal"
+
+  = resourceGroups/rg-lark-ops [2024-03-01]
+
+Scope: /subscriptions/<guid>/resourceGroups/rg-lark-ops
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops [2024-10-23]
+    - properties.RuntimeConfiguration:
+
+        powershell.builtinModules.Az:   "11.2.0"
+        powershell7.builtinModules.Az:  "8.0.0"
+        powershell72.builtinModules.Az: "11.2.0"
+
+    x properties.sku.name: "Basic"
+
+  ~ Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access [2024-10-23]
+    - properties.expiryTime: "9999-12-31T18:59:00-05:00"
+
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/jobSchedules/<guid> [2024-10-23]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/providers/Microsoft.Insights/diagnosticSettings/diag-to-log-lark [2021-05-01-preview]
+  = Microsoft.Automation/automationAccounts/aa-lark-ops/runtimeEnvironments/rt-lark-ps76 [2024-10-23]
+  = Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed [2018-03-01]
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Invoke-LarkAccessReport
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkFailure
+  * Microsoft.Automation/automationAccounts/aa-lark-ops/runbooks/Test-LarkIdentity
+
+Resource changes: 4 to modify, 5 no change, 3 to ignore.
+
+DONE m2-deploy

@@ -1,0 +1,58 @@
+=== M2-03 Invoke-LarkAccessReport first run vs a manual listing, 12-04-2026 11:20:59 AM EST ===
+--- publish ---
+11:20:59 AM  file ok: runbooks/Invoke-LarkAccessReport.ps1, 5775 bytes, sha256 55112922eb6b
+11:21:02 AM  created runbook Invoke-LarkAccessReport (runtime environment rt-lark-ps76)
+11:21:04 AM  draft uploaded and matches the file
+11:21:07 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 55112922eb6b matches the file
+--- run ---
+11:21:08 AM  job started for Invoke-LarkAccessReport
+11:21:19 AM  status: New
+11:21:30 AM  status: Activating
+11:22:03 AM  status: Running
+11:22:14 AM  status: Completed
+11:22:14 AM  ended: Completed after 67 s
+--- job output ---
+LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+LARK-SUMMARY check=access findings=4 checked=31 directory=available
+--- manual listing as the signed-in admin: az role assignment list --all --include-inherited ---
+assignments listed manually: 31
+  User Access Administrator    User              root
+  Cost Management Reader       ServicePrincipal  subscription
+  Larkspur Group Reader        ServicePrincipal  subscription
+  Owner                        User              subscription
+  Reader                       ServicePrincipal  subscription
+  Bicep What-If Reader         ServicePrincipal  rg:rg-cicd-dev
+  Contributor                  ServicePrincipal  rg:rg-cicd-dev
+  Bicep What-If Reader         ServicePrincipal  rg:rg-cicd-prod
+  Contributor                  ServicePrincipal  rg:rg-cicd-prod
+  Contributor                  ServicePrincipal  rg:rg-lark-app
+  Larkspur What-If Reader      ServicePrincipal  rg:rg-lark-app
+  Reader                       Group             rg:rg-lark-app
+  Reader                       Group             rg:rg-lark-app
+  Larkspur Data-Tier Integrator ServicePrincipal  rg:rg-lark-data
+  Larkspur What-If Reader      ServicePrincipal  rg:rg-lark-data
+  Monitoring Contributor       Group             rg:rg-lark-data
+  Reader                       Group             rg:rg-lark-data
+  Key Vault Secrets Officer    ServicePrincipal  rg:rg-lark-data/kv-lark-iqlx77ptc36ws
+  Key Vault Secrets User       ServicePrincipal  rg:rg-lark-data/kv-lark-iqlx77ptc36ws
+  Monitoring Metrics Publisher ServicePrincipal  rg:rg-lark-edge-integration/appi-lark-edge-receiver
+  Larkspur receiver queue message updater - rg-lark-edge-integration ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-dev
+  Storage Queue Data Message Processor ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-dev
+  Storage Queue Data Reader    ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-dev
+  Storage Queue Data Contributor ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-dev-poison
+  Larkspur receiver queue message updater - rg-lark-edge-integration ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-prod
+  Storage Queue Data Message Processor ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-prod
+  Storage Queue Data Reader    ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-prod
+  Storage Queue Data Contributor ServicePrincipal  rg:rg-lark-edge-integration/larkspur-events-prod-poison
+  Storage Table Data Contributor ServicePrincipal  rg:rg-lark-edge-integration/shipmentevents
+  Storage Table Data Contributor ServicePrincipal  rg:rg-lark-edge-integration/shipments
+  Storage Blob Data Owner      ServicePrincipal  rg:rg-lark-edge-integration/stlarkrxcqcbbxgapai5s
+--- comparison: runbook 4 finding(s), manual rules 4 ---
+missing from the runbook: none
+only in the runbook: none
+assignments: runbook checked 31, manual 31
+RESULT: MATCH
+DONE m2-access
