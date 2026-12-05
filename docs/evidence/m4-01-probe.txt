@@ -1,0 +1,19 @@
+=== M4-01 probe: free SQL database fields, free-tier metrics, budget fields (read-only), 12-05-2026 12:48:58 AM EST ===
+SQL servers in rg-lark-data: 1 (sql-lark-<hash>; location centralus)
+database sqldb-lark-tracking: status Paused, sku GP_S_Gen5, autoPauseDelay 60, useFreeLimit True, freeLimitExhaustionBehavior AutoPause
+  pausedDate field present: True, value (UTC): 12/05/2026 04:18:53
+  resumedDate field present: False, value (UTC): 
+  all property names: autoPauseDelay, availabilityZone, catalogCollation, collation, creationDate, currentBackupStorageRedundancy, currentServiceObjectiveName, currentSku, databaseId, defaultSecondaryLocation, earliestRestoreDate, freeLimitExhaustionBehavior, isInfraEncryptionEnabled, isLedgerOn, maintenanceConfigurationId, maxLogSizeBytes, maxSizeBytes, minCapacity, pausedDate, readScale, requestedBackupStorageRedundancy, requestedServiceObjectiveName, status, useFreeLimit, zoneRedundant
+metric free_amount_remaining (Minimum, PT15M, last 3 days): 2 data points; last 12/05/2026 04:19:00 UTC = 99418
+metric free_amount_consumed (Maximum, PT15M, last 3 days): 2 data points; last 12/05/2026 04:19:00 UTC = 582
+budgets (subscription scope): 7
+  budget-az104-lab: amount 10, currentSpend 0.22894084168602152 USD, timeGrain Monthly, resource groups []
+  budget-compute-hosting-lab: amount 5, currentSpend 0 USD, timeGrain Monthly, resource groups [rg-compute-lab]
+  budget-storage-pe-lab: amount 5, currentSpend 0 USD, timeGrain Monthly, resource groups [rg-storage-lab]
+  budget-larkspur-platform: amount 5, currentSpend 0.10752688172043 USD, timeGrain Monthly, resource groups [rg-lark-data, rg-lark-app, rg-lark-app-infra]
+  budget-larkspur-ops: amount 5, currentSpend 0 USD, timeGrain Monthly, resource groups [rg-lark-ops]
+  budget-larkspur-edge-backup: amount 5, currentSpend 0.0396308752 USD, timeGrain Monthly, resource groups [rg-lark-edge-backup]
+  budget-larkspur-edge-integration: amount 5, currentSpend 0.0410035072 USD, timeGrain Monthly, resource groups [rg-lark-edge-integration]
+  budget property names: amount, category, currentSpend, filter, forecastSpend, notifications, timeGrain, timePeriod
+resource groups now: DefaultResourceGroup-EUS, NetworkWatcherRG, rg-cicd-dev, rg-cicd-prod, rg-hubspoke-lab, rg-lark-app, rg-lark-data, rg-lark-edge-backup, rg-lark-edge-integration, rg-lark-ops, rg-monitoring-lab
+DONE m4-probe

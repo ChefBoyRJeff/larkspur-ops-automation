@@ -1,0 +1,30 @@
+# Lint and test on every pull request and every push to main (M6). Runs the same script as the admin PC,
+# scripts/Invoke-LarkChecks.ps1: PSScriptAnalyzer, Pester with mocked Azure calls, Bicep lint and build.
+# No Azure sign-in and no secrets: nothing in this workflow can read or change Azure.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Bicep
+        run: az bicep install --version v0.49.2
+
+      - name: Lint and test
+        shell: pwsh
+        run: ./scripts/Invoke-LarkChecks.ps1

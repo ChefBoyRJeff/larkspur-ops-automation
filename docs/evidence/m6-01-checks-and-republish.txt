@@ -1,0 +1,46 @@
+=== M6-01 checks (local) and republish regression (Azure), 12-05-2026 12:39:19 AM EST ===
+branch: m4-m7
+workflow: .github/workflows/checks.yml written, hash matches what was tested
+installing Pester 5.7.1 for the current user
+Pester 5.7.1: installed
+installing PSScriptAnalyzer 1.25.0 for the current user
+PSScriptAnalyzer 1.25.0: installed
+--- scripts/Invoke-LarkChecks.ps1 ---
+PSScriptAnalyzer 1.25.0
+  no errors or warnings
+Pester 5.7.1
+Pester v5.7.1
+Tests Passed: 54, Failed: 0, Skipped: 2, Inconclusive: 0, NotRun: 0
+  bicep lint infra/main.bicep: ok
+  bicep build infra/main.bicep: ok
+  bicep build infra/main.bicepparam: ok
+ALL CHECKS PASSED
+--- Invoke-LarkAccessReport, before (published M2/M3 code): 12:40:38 AM  ended: Completed after 46 s ---
+  LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+  LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+  LARK-SUMMARY check=access findings=4 checked=31 directory=available
+--- Invoke-LarkDriftCheck, before (published M2/M3 code): 12:41:47 AM  ended: Completed after 68 s ---
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+--- publish ---
+12:41:48 AM  built ok: runbooks/Invoke-LarkAccessReport.ps1 (shared helpers inlined), 10466 bytes, sha256 f9b2f6394c6d
+12:41:50 AM  updated runbook Invoke-LarkAccessReport (runtime environment rt-lark-ps76)
+12:41:53 AM  draft uploaded and matches the built text
+12:41:57 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 f9b2f6394c6d matches the built text
+12:41:57 AM  built ok: runbooks/Invoke-LarkDriftCheck.ps1 (shared helpers inlined), 11661 bytes, sha256 cb465e7be6b6
+12:41:59 AM  updated runbook Invoke-LarkDriftCheck (runtime environment rt-lark-ps76)
+12:42:02 AM  draft uploaded and matches the built text
+12:42:05 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 cb465e7be6b6 matches the built text
+--- Invoke-LarkAccessReport, after (M6 shared helpers inlined): 12:42:50 AM  ended: Completed after 45 s ---
+  LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+  LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+  LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+  LARK-SUMMARY check=access findings=4 checked=31 directory=available
+--- Invoke-LarkDriftCheck, after (M6 shared helpers inlined): 12:43:37 AM  ended: Completed after 45 s ---
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+Invoke-LarkAccessReport: before and after identical: True
+Invoke-LarkDriftCheck: before and after identical: True
+RESULT: PASS (checks passed locally; both runbooks give identical output before and after the refactor)
+DONE m6-run
