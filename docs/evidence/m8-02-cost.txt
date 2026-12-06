@@ -1,0 +1,41 @@
+=== M8-02 actual cost (Cost Management Query API, ActualCost, USD), 12-06-2026 11:15:49 AM EST ===
+  data lags actual use (typically 8-24 hours); the last day is likely incomplete
+  (throttled, waiting 60 s)
+--- 1. 11-22-2026 to today, by resource group and meter category ---
+  columns: Cost | ResourceGroupName | MeterCategory | Currency
+  0.0069 | rg-lark-app | Azure Monitor | USD
+  0.1995 | rg-lark-app | Virtual Network | USD
+  0.2444 | rg-lark-app-infra | Load Balancer | USD
+  0.0489 | rg-lark-app-infra | Virtual Network | USD
+  0.4651 | rg-lark-data | Azure DNS | USD
+  0.0000 | rg-lark-data | Azure Monitor | USD
+  0.0001 | rg-lark-data | Key Vault | USD
+  0.0000 | rg-lark-data | Log Analytics | USD
+  0.0000 | rg-lark-data | SQL Database | USD
+  0.0000 | rg-lark-ops | Automation | USD
+  0.0175 | rg-lark-ops | Azure Monitor | USD
+  total: 0.9823
+  (throttled, waiting 60 s)
+  (throttled, waiting 60 s)
+STOPPED: cost query sessions failed: ERROR: Too Many Requests({"error":{"code":"429","message":"Too many requests. Please retry."}})
+DONE m8-cost
+
+=== RETRY, 12-06-2026 11:33:00 AM EST: query 2 was throttled (HTTP 429) on the first run; query 1 is above and is not repeated ===
+  (throttled on try 1, waiting 120 s)
+  (throttled on try 2, waiting 240 s)
+  (throttled on try 3, waiting 480 s)
+STOPPED: cost query sessions failed: ERROR: Too Many Requests({"error":{"code":"429","message":"Too many requests. Please retry."}})
+DONE m8-cost
+
+--- 2b. daily, read by me in the portal (Cost Management > Cost analysis, Daily, grouped by resource group,
+        filtered to rg-lark-app, rg-lark-app-infra, rg-lark-ops, 12-04..12-06-2026), 12-06-2026 11:50 AM EST ---
+  the Query API kept answering HTTP 429 for this query (4 tries over 14 minutes), so the portal was used instead
+  12-04-2026  rg-lark-ops        0.0000
+  12-05-2026  rg-lark-app-infra  0.0872
+  12-05-2026  rg-lark-app        0.0608
+  12-05-2026  rg-lark-ops        0.0108
+  12-06-2026  rg-lark-ops        0.0081   (day in progress)
+  m7-02 session (12-05, ~11:05 AM-1:05 PM): rg-lark-app + rg-lark-app-infra = 0.1480 USD (my estimate was ~0.12; actual is within the approved 0.25)
+  The 12-04 m3-04 session (10:53-11:46 PM) shows no rg-lark-app or rg-lark-app-infra row for 12-04 in this view; not explained yet
+  (hypothesis: billing attributes late-evening usage to the UTC day, 12-05, so 12-05's 0.1480 may include it).
+DONE m8-02 portal

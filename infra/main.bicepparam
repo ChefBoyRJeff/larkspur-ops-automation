@@ -21,7 +21,7 @@ param monitoredRunbooks = [
   'Invoke-LarkHygieneReport'
 ]
 // M3: drift check every 4 hours
-param driftCheckStartTime = '2026-12-05T04:00:00-05:00'
+param driftCheckStartTime = '2026-12-06T12:00:00-05:00'
 // M4: cost guard daily at 6:00 AM; M5: hygiene report Mondays 7:30 AM
-param costGuardStartTime = '2026-12-06T06:00:00-05:00'
+param costGuardStartTime = '2026-12-07T06:00:00-05:00'
 param hygieneReportStartTime = '2026-12-07T07:30:00-05:00'

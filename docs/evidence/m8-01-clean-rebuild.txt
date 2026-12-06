@@ -1,0 +1,151 @@
+=== M8-01 clean rebuild proof: tear down everything the repo creates, then rebuild from main alone, 12-06-2026 10:45:37 AM EST ===
+repo: main at 789dd60 Merge pull request #4 from ChefBoyRJeff/m4-m7
+--- BEFORE ---
+identity: service principal 'aa-lark-ops', type ManagedIdentity
+runbooks: 6
+  Invoke-LarkAccessReport (Published): 
+  Invoke-LarkCostGuard (Published): 
+  Invoke-LarkDriftCheck (Published): 
+  Invoke-LarkHygieneReport (Published): 
+  Test-LarkFailure (Published): 
+  Test-LarkIdentity (Published): 
+  schedule sch-lark-cost-daily: Day every 1, next run 12-07-2026 06:00 AM EST
+  schedule sch-lark-drift-4h: Hour every 4, next run 12-06-2026 12:00 PM EST
+  schedule sch-lark-weekly-access: Week every 1, next run 12-07-2026 07:00 AM EST
+  schedule sch-lark-weekly-hygiene: Week every 1, next run 12-07-2026 07:30 AM EST
+job links: 4 (Invoke-LarkAccessReport <-> sch-lark-weekly-access; Invoke-LarkCostGuard <-> sch-lark-cost-daily; Invoke-LarkDriftCheck <-> sch-lark-drift-4h; Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene)
+rg-lark-ops resources: 9
+  Microsoft.Automation/automationAccounts aa-lark-ops
+  Microsoft.Automation/automationAccounts/runbooks aa-lark-ops/Invoke-LarkAccessReport
+  Microsoft.Automation/automationAccounts/runbooks aa-lark-ops/Invoke-LarkCostGuard
+  Microsoft.Automation/automationAccounts/runbooks aa-lark-ops/Invoke-LarkDriftCheck
+  Microsoft.Automation/automationAccounts/runbooks aa-lark-ops/Invoke-LarkHygieneReport
+  Microsoft.Automation/automationAccounts/runbooks aa-lark-ops/Test-LarkFailure
+  Microsoft.Automation/automationAccounts/runbooks aa-lark-ops/Test-LarkIdentity
+  microsoft.insights/metricalerts alert-lark-ops-job-failed
+  Microsoft.Insights/scheduledqueryrules alert-lark-ops-finding
+  role: Cost Management Reader at subscription
+  role: Reader at subscription
+  Graph: Microsoft Graph / Directory.Read.All
+state saved for the rebuild: scratch\m8-state.json (6 runbook names and descriptions, no IDs)
+--- TEARDOWN, 10:45:51 AM EST ---
+  removed Graph app role assignment: Microsoft Graph / Directory.Read.All
+  Graph app role assignments now: 0 (expect 0)
+  removed role assignment: Cost Management Reader
+  removed role assignment: Reader
+  role assignments now: 0 (expect 0)
+  removed diagnostic setting diag-to-log-lark; diagnostic settings on the account now: 0 (expect 0)
+  deleted rg-lark-ops in 62 s
+--- AFTER, 10:47:06 AM EST ---
+rg-lark-ops exists: false (expect false)
+identity's service principal: gone
+kept: budget-larkspur-ops (subscription-scope budget); ag-lark-ops and log-lark are in rg-lark-data (untouched)
+RESULT: PASS (everything the repo creates is gone; next: m8-rebuild.ps1)
+DONE m8-teardown
+
+=== REBUILD from main, 12-06-2026 10:47:32 AM EST ===
+rg-lark-ops exists at start: false (expect false)
+  no errors or warnings
+Tests Passed: 107, Failed: 0, Skipped: 4, Inconclusive: 0, NotRun: 0
+ALL CHECKS PASSED
+--- schedule start times (a new schedule must start at least 5 minutes ahead) ---
+  accessReportStartTime: 2026-12-07T07:00:00-05:00 kept (still ahead)
+  driftCheckStartTime: 2026-12-05T04:00:00-05:00 -> 2026-12-06T12:00:00-05:00 (the old time has passed)
+  costGuardStartTime: 2026-12-06T06:00:00-05:00 -> 2026-12-07T06:00:00-05:00 (the old time has passed)
+  hygieneReportStartTime: 2026-12-07T07:30:00-05:00 kept (still ahead)
+--- what-if (changes only) ---
+Create   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Create   /providers/Microsoft.Authorization/roleAssignments/<guid>
+Create   /resourceGroups/rg-lark-ops
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/providers/Microsoft.Insights/diagnosticSettings/diag-to-log-lark
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/runtimeEnvironments/rt-lark-ps76
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-cost-daily
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-drift-4h
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-access
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Automation/automationAccounts/aa-lark-ops/schedules/sch-lark-weekly-hygiene
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/metricAlerts/alert-lark-ops-job-failed
+Create   /resourceGroups/rg-lark-ops/providers/Microsoft.Insights/scheduledQueryRules/alert-lark-ops-finding
+gate: exactly the 12 expected creates, nothing else -> deploying
+deployment lark-ops-main: Succeeded in 37 s
+new identity: roles Cost Management Reader, Reader
+  schedule sch-lark-cost-daily: next run 12/07/2026 06:00:00 (time zone America/New_York)
+  schedule sch-lark-drift-4h: next run 12/06/2026 12:00:00 (time zone America/New_York)
+  schedule sch-lark-weekly-access: next run 12/07/2026 07:00:00 (time zone America/New_York)
+  schedule sch-lark-weekly-hygiene: next run 12/07/2026 07:30:00 (time zone America/New_York)
+--- publish ---
+10:48:55 AM  built ok: runbooks/Test-LarkFailure.ps1 (no shared helpers), 387 bytes, sha256 39a2cf5a58da
+10:49:02 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 39a2cf5a58da matches the built text
+10:49:02 AM  links: Test-LarkFailure has no schedule in infra/job-schedules.psd1, nothing to link
+10:49:02 AM  built ok: runbooks/Test-LarkIdentity.ps1 (no shared helpers), 1066 bytes, sha256 ef87cd2ece1f
+10:49:10 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 ef87cd2ece1f matches the built text
+10:49:10 AM  links: Test-LarkIdentity has no schedule in infra/job-schedules.psd1, nothing to link
+10:49:10 AM  built ok: runbooks/Invoke-LarkAccessReport.ps1 (shared helpers inlined), 12538 bytes, sha256 a9dce0751601
+10:49:17 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 a9dce0751601 matches the built text
+10:49:20 AM  links: Invoke-LarkAccessReport <-> sch-lark-weekly-access created
+10:49:20 AM  built ok: runbooks/Invoke-LarkCostGuard.ps1 (shared helpers inlined), 15251 bytes, sha256 f41d00114b87
+10:49:27 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 f41d00114b87 matches the built text
+10:49:30 AM  links: Invoke-LarkCostGuard <-> sch-lark-cost-daily created
+10:49:30 AM  built ok: runbooks/Invoke-LarkDriftCheck.ps1 (shared helpers inlined), 13456 bytes, sha256 9bc89afe814c
+10:49:36 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 9bc89afe814c matches the built text
+10:49:39 AM  links: Invoke-LarkDriftCheck <-> sch-lark-drift-4h created
+10:49:39 AM  built ok: runbooks/Invoke-LarkHygieneReport.ps1 (shared helpers inlined), 13159 bytes, sha256 6a3a3f15fe79
+10:49:46 AM  published: state Published, runtime environment rt-lark-ps76, published content sha256 6a3a3f15fe79 matches the built text
+10:49:49 AM  links: Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene created
+--- Sync-LarkJobSchedules.ps1 (expect 4 x linked once) ---
+  10:49:51 AM  links: Invoke-LarkAccessReport <-> sch-lark-weekly-access linked once (ok)
+  10:49:51 AM  links: Invoke-LarkCostGuard <-> sch-lark-cost-daily linked once (ok)
+  10:49:51 AM  links: Invoke-LarkDriftCheck <-> sch-lark-drift-4h linked once (ok)
+  10:49:51 AM  links: Invoke-LarkHygieneReport <-> sch-lark-weekly-hygiene linked once (ok)
+Graph: granted Microsoft Graph / Directory.Read.All on try 1 at 10:49:54 AM EST
+Graph app role assignments now: 1 (expect 1)
+--- verification, 10:49:55 AM EST ---
+Invoke-LarkDriftCheck: 10:50:51 AM  ended: Completed after 56 s
+  LARK-SUMMARY check=drift findings=0 checked=0 session=none
+Test-LarkIdentity: 10:51:49 AM  ended: Completed after 56 s
+  LARK-HELLO signed in; account type: ManagedService
+  LARK-HELLO resource groups visible: 11
+  LARK-HELLO rg: DefaultResourceGroup-EUS
+  LARK-HELLO rg: NetworkWatcherRG
+  LARK-HELLO rg: rg-cicd-dev
+  LARK-HELLO rg: rg-cicd-prod
+  LARK-HELLO rg: rg-hubspoke-lab
+  LARK-HELLO rg: rg-lark-app
+  LARK-HELLO rg: rg-lark-data
+  LARK-HELLO rg: rg-lark-edge-backup
+  LARK-HELLO rg: rg-lark-edge-integration
+  LARK-HELLO rg: rg-lark-ops
+  LARK-HELLO rg: rg-monitoring-lab
+  LARK-HELLO write refused as expected (AuthorizationFailed): least privilege holds
+Invoke-LarkAccessReport: 10:52:45 AM  ended: Completed after 56 s
+  LARK-SUMMARY check=access findings=4 checked=31 directory=available
+Invoke-LarkCostGuard: 10:53:54 AM  ended: Completed after 67 s
+  LARK-SUMMARY check=cost findings=0 checked=5 database=Paused free_remaining=99003 burn_2h=0
+Invoke-LarkHygieneReport: 10:55:13 AM  ended: Completed after 78 s
+  LARK-SUMMARY check=hygiene findings=7 checked=51 groups=11 budgets=7
+Test-LarkFailure: 10:56:10 AM  ended: Failed after 56 s
+  10:56:10 AM  exception: LARK-TEST deliberate failure (expected): this job must end Failed and the alert must email ag-lark-ops (LARK-TEST deliberate failure (expected): this job must end Failed and the alert must email ag-lark-ops)
+  LARK-TEST deliberate failure: proving alert-lark-ops-job-failed
+  identity: signed in, write refused: True
+  access report: Completed, directory available, 4 findings (baseline): True
+  cost guard: Completed, database found: True
+  hygiene report: Completed: True
+  Test-LarkFailure: Failed on purpose (failed-job alert should email): True
+idempotency what-if: creates or deletes = 0 (expect 0; Modify lines are the known noise)
+idempotency sync: 4 of 4 linked once, nothing created: True
+RESULT: PASS (rebuilt from main alone; every check works; next: the failed-job alert email, then commit main.bicepparam and this evidence)
+DONE m8-rebuild
+
+--- NOTES and ALERT (recorded 12-06-2026 11:05 AM EST) ---
+  ALERT, read from the ag-lark-ops inbox (EST; IDs not copied):
+  11:01:00 AM  Fired  alert-lark-ops-job-failed (Sev2) on the REBUILT account: Test-LarkFailure failed at 10:56:10 AM, so the alert fired 4 min 50 s later.
+  Repo finding 1 (fixed by this rebuild): main.bicepparam held two schedule start times that had passed (drift 12-05 4:00 AM, cost guard 12-06 6:00 AM).
+    A new Automation schedule must start at least 5 minutes ahead, so a rebuild from the repo as merged would have failed. The rebuild moved them
+    to the next occurrence and wrote them back to main.bicepparam (committed with this evidence).
+  Repo finding 2 (open): the runbook descriptions read before the teardown were empty, so the rebuild published all 6 with no description.
+    Not yet known whether the list call omits descriptions or they were never set; descriptions are not in the repo, so a rebuild can't restore them.
+  Timeline: teardown 10:45:51-10:47:06 AM (resource group delete 62 s); rebuild 10:47:32-10:56 AM; deploy 37 s; read access worked on the first try
+    (10:50:51 AM, 3 min 19 s after the deploy started); Graph grant on the first try; access report directory=available on its first run.
+  Identity changed (new system-assigned identity), so the subscription roles and the Graph permission were granted to a new principal; the role
+    assignment names are the same (Bicep guid() from fixed inputs).
+DONE m8-01 notes
