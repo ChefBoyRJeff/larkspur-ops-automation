@@ -1,0 +1,65 @@
+=== M2-09 first scheduled runs, 12-07-2026 10:45:38 PM EST (read only) ===
+Correction to the first run of this check (12-07-2026 10:41 PM EST): it reported 0 log-lark rows for all 9 jobs, while
+alert-lark-ops-finding had fired at 7:44 AM on 7 LARK-FINDING rows. Diagnosis (scratch m2-09-diag): the check matched
+AzureDiagnostics.JobId_g against the job's REST resource name. For schedule-started jobs that name is 96 characters, not
+the job ID; the 36-character job ID is properties.jobId, which is what JobId_g holds. The check's own query returned 18
+rows: JobLogs and JobStreams for 9 job IDs. Fixed by matching properties.jobId.
+The REST field startedBy is empty for these jobs (API 2024-10-23), so the schedule evidence below is the creation time,
+the linked schedule and the name format.
+Window: jobs created since 12:00 AM EST today (12-07-2026).
+
+--- Job schedule links: 4 ---
+  Invoke-LarkAccessReport <- sch-lark-weekly-access
+  Invoke-LarkCostGuard <- sch-lark-cost-daily
+  Invoke-LarkDriftCheck <- sch-lark-drift-4h
+  Invoke-LarkHygieneReport <- sch-lark-weekly-hygiene
+
+--- Jobs today: 9 ---
+
+Invoke-LarkDriftCheck : status Completed; created 12:00:17 AM, started 12:01:13 AM, ended 12:01:23 AM; queued 55 s, ran 11 s
+  trigger: linked schedule sch-lark-drift-4h; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=drift findings=0 checked=0 session=none (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 2.1 min
+
+Invoke-LarkDriftCheck : status Completed; created 04:00:16 AM, started 04:01:28 AM, ended 04:01:38 AM; queued 72 s, ran 10 s
+  trigger: linked schedule sch-lark-drift-4h; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=drift findings=0 checked=0 session=none (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 2.1 min
+
+Invoke-LarkCostGuard : status Completed; created 06:00:20 AM, started 06:02:02 AM, ended 06:02:18 AM; queued 102 s, ran 16 s
+  trigger: linked schedule sch-lark-cost-daily; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=cost findings=0 checked=5 database=Paused free_remaining=99003 burn_2h=0 (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 2.1 min
+
+Invoke-LarkAccessReport : status Completed; created 07:00:22 AM, started 07:01:43 AM, ended 07:01:53 AM; queued 81 s, ran 10 s
+  trigger: linked schedule sch-lark-weekly-access; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=access findings=4 checked=31 directory=available (LARK-FINDING lines: 4)
+  log-lark: JobLogs 3 row(s), JobStreams 5 row(s), slowest ingestion 1.9 min
+
+Invoke-LarkHygieneReport : status Completed; created 07:30:10 AM, started 07:31:25 AM, ended 07:31:35 AM; queued 75 s, ran 10 s
+  trigger: linked schedule sch-lark-weekly-hygiene; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=hygiene findings=7 checked=51 groups=11 budgets=7 (LARK-FINDING lines: 7)
+  log-lark: JobLogs 3 row(s), JobStreams 8 row(s), slowest ingestion 1.9 min
+
+Invoke-LarkDriftCheck : status Completed; created 08:00:10 AM, started 08:00:44 AM, ended 08:01:00 AM; queued 34 s, ran 16 s
+  trigger: linked schedule sch-lark-drift-4h; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=drift findings=0 checked=0 session=none (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 2.2 min
+
+Invoke-LarkDriftCheck : status Completed; created 12:00:19 PM, started 12:02:11 PM, ended 12:02:32 PM; queued 112 s, ran 22 s
+  trigger: linked schedule sch-lark-drift-4h; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=drift findings=0 checked=0 session=none (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 2.1 min
+
+Invoke-LarkDriftCheck : status Completed; created 04:00:17 PM, started 04:01:22 PM, ended 04:01:30 PM; queued 65 s, ran 9 s
+  trigger: linked schedule sch-lark-drift-4h; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=drift findings=0 checked=0 session=none (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 2 min
+
+Invoke-LarkDriftCheck : status Completed; created 08:00:17 PM, started 08:02:21 PM, ended 08:02:43 PM; queued 124 s, ran 21 s
+  trigger: linked schedule sch-lark-drift-4h; job name 96 characters (manual runs use a 36-character GUID); startedBy []
+  output: LARK-SUMMARY check=drift findings=0 checked=0 session=none (LARK-FINDING lines: 0)
+  log-lark: JobLogs 3 row(s), JobStreams 1 row(s), slowest ingestion 1.9 min
+
+RESULT: PASS: every scheduled job completed, reported its summary and reached log-lark
+DONE m2-09
