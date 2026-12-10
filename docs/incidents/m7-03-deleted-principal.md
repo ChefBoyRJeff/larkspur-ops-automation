@@ -21,15 +21,15 @@ This also proved the access report's deleted-principal rule on real data, which 
 | Time | Event |
 |---|---|
 | 10:53:38 AM | Group `grp-lark-m7-deleted-principal` created (security group, no members). |
-| 10:53 AM | First role assignment attempt **refused**: `PrincipalNotFound`, even with principal type Group set. |
+| 10:53 AM | First role assignment attempt refused: `PrincipalNotFound`, even with principal type Group set. |
 | 10:56:31 AM | Retry: Reader on `rg-lark-ops` assigned on the first try, about 3 minutes after the group was created. |
 | 10:57:27 AM | Access report: 32 checked, 4 findings (the baseline 4; the live group matches no rule). |
 | 10:57:30 AM | Group deleted. Entra kept it in deleted items (restorable for 30 days). The role assignment stayed. |
-| 10:58:29 AM | Access report: 32 checked, **5 findings**; new: `medium rg:rg-lark-ops Reader assigned to a Group that no longer exists`. |
+| 10:58:29 AM | Access report: 32 checked, 5 findings; new: `medium rg:rg-lark-ops Reader assigned to a Group that no longer exists`. |
 | 11:00:24 AM | The finding row is in `log-lark` (written 10:58:20 AM). |
 | 11:00:30 AM | Orphaned assignment deleted. |
 | 11:00:34 AM | Soft-deleted group purged from deleted items. |
-| 11:01:27 AM | Finding alert **Fired** (9 rows: 4 + 5 from the two runs). |
+| 11:01:27 AM | Finding alert Fired (9 rows: 4 + 5 from the two runs). |
 | 11:02:06 AM | Access report: 31 checked, 4 findings (baseline). |
 
 ## Detection
@@ -54,8 +54,8 @@ here) gets its access back, and orphans hide real access in reviews.
 
 ## Prevention
 
-- **Process:** remove a principal's role assignments before deleting it (for a group: `az role assignment list --assignee <id> --all`, then delete them).
-- **Detection, already in place:** the weekly access report flags any assignment whose principal no longer exists, as medium.
+- Process: remove a principal's role assignments before deleting it (for a group: `az role assignment list --assignee <id> --all`, then delete them).
+- Detection, already in place: the weekly access report flags any assignment whose principal no longer exists, as medium.
 
 ## Side finding: the role assignment for a new group failed first
 
