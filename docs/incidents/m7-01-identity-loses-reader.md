@@ -10,8 +10,8 @@
 
 ## Summary
 
-The Automation account's managed identity lost its subscription **Reader** role. The plan predicted the checks would
-fail with HTTP 403 and the failed-job alert would fire. **That prediction was wrong.** Azure answered the checks' list
+The Automation account's managed identity lost its subscription Reader role. The plan predicted the checks would
+fail with HTTP 403 and the failed-job alert would fire. That prediction was wrong. Azure answered the checks' list
 calls with HTTP 200 and an empty list, so every check reported nothing wrong: a silent failure. The fix makes each
 check read one resource that must exist (its own Automation account) before it trusts any list. Retested with
 Reader still removed, all 4 checks failed, the failed-job alert fired for each, and all 4 resolved after Reader was
@@ -22,34 +22,34 @@ restored through Bicep.
 | Time | Event |
 |---|---|
 | 9:43:20 AM | Reader assignment at subscription scope deleted (activity log: `roleAssignments/delete` Succeeded). Cost Management Reader kept. |
-| 9:44 to 9:56 AM | 5 drift-check runs: all **Completed**, `session=none`. Prediction not met. |
+| 9:44 to 9:56 AM | 5 drift-check runs: all Completed, `session=none`. Prediction not met. |
 | 10:03 AM | Diagnosis: the identity has only Cost Management Reader at every scope (CLI and ARM API agree); the removal applied. |
 | 10:06 to 10:09 AM | Cost guard: Completed, `database=not-found`. Access report: Completed, `checked=0`. Test-LarkIdentity: 11 resource groups visible, write refused. |
 | 10:16:27 AM | Finding alert fires for the cost guard's "database not found" finding: the only signal, with the wrong cause. |
 | 10:17 AM | Prevention published to all 4 checks (local checks: 107 passed). |
-| 10:18 to 10:21 AM | All 4 checks: **Failed**, `cannot read its own Automation account (HTTP 403)`. |
-| 10:25:42 to 44 AM | Failed-job alert **Fired** for all 4 runbooks. |
+| 10:18 to 10:21 AM | All 4 checks: Failed, `cannot read its own Automation account (HTTP 403)`. |
+| 10:25:42 to 44 AM | Failed-job alert Fired for all 4 runbooks. |
 | 10:26:13 AM | Reader restored by the gated Bicep deploy (what-if: 1 create, 0 deletes). |
 | 10:27 AM | First drift check after the deploy: Completed (read access back 1.7 min after the deploy started). |
 | 10:28 AM, 10:32 AM | Access report: 31 checked, 4 findings (the m2-03 baseline). Cost guard: `database=Paused`, 0 findings. |
-| 10:40:41 to 44 AM | Failed-job alert **Resolved** for all 4 runbooks. |
+| 10:40:41 to 44 AM | Failed-job alert Resolved for all 4 runbooks. |
 
 ## Detection
 
-- **Before the fix:** not detected as an access problem. The failed-job alert could not fire, because no job failed.
+- Before the fix: not detected as an access problem. The failed-job alert could not fire, because no job failed.
   The finding alert fired 33 minutes after the change, but only by luck: the cost guard turns "no SQL server" into a
   finding. The finding named the wrong cause ("database not found"). The other checks were silent.
-- **After the fix:** the failed-job alert fired 4 to 7 minutes after the failed runs, once per runbook.
+- After the fix: the failed-job alert fired 4 to 7 minutes after the failed runs, once per runbook.
 
 ## Root cause
 
-- **Trigger:** the identity's Reader role was removed (deliberately, for this exercise).
-- **Underlying cause:** the checks assumed a missing permission returns an error. For list calls, Azure filters the
+- Trigger: the identity's Reader role was removed (deliberately, for this exercise).
+- Underlying cause: the checks assumed a missing permission returns an error. For list calls, Azure filters the
   results to what the caller can read and returns HTTP 200 with an empty list. This was observed here, not taken
   from documentation. Cost Management Reader still grants `subscriptions/resourceGroups/read`
   ([Microsoft Learn, built-in roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/management-and-governance#cost-management-reader)),
   so a resource-group-level smoke test (Test-LarkIdentity) also kept passing.
-- **Why the design missed it:** every check's "clean" result looks the same whether there is nothing to report or
+- Why the design missed it: every check's "clean" result looks the same whether there is nothing to report or
   nothing visible. No check verified that it could see anything at all.
 
 ## Remediation

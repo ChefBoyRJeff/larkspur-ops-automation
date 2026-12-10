@@ -1,0 +1,151 @@
+Read-only checks on 12-10-2026, run with three scratch scripts (az CLI, signed in as me) before the docs rewrite.
+Nothing in Azure was changed or started. IDs and e-mail addresses are masked.
+
+Part 1 (ops-check): the state of the project. Its daily cost query (section 9) got 429 Too Many Requests four times.
+Part 2 (ops-cost): the daily query again with 1, 2, 4 and 8 minute waits (still 429, so the daily figures are not
+here), and the log-lark rows from 12-07 6:55-7:50 AM, because my mailbox had no e-mail for that morning's access report.
+Part 3 (ops-probe): every fired instance of the two alerts in the last 30 days (Alerts Management API). Its other
+section, daily cost from the Consumption usage details list, returned 267 records and none for the Larkspur groups,
+so it is left out. The finding alert DID fire at 7:14:43 AM on 12-07. Its e-mail is no longer in my mailbox (I most
+likely deleted it); the 7:44:42 AM instance's e-mail is.
+
+######## Part 1
+=== Ops automation read-only check, 12-10-2026 10:06:12 AM EST ===
+repo 44a26f4 on main; subscription: AZ104_PracticeSubscription
+
+--- 1. Resources in rg-lark-ops ---
+  9 resources
+    Microsoft.Automation/automationAccounts: aa-lark-ops
+    Microsoft.Automation/automationAccounts/runbooks: aa-lark-ops/Invoke-LarkAccessReport
+    Microsoft.Automation/automationAccounts/runbooks: aa-lark-ops/Invoke-LarkCostGuard
+    Microsoft.Automation/automationAccounts/runbooks: aa-lark-ops/Invoke-LarkDriftCheck
+    Microsoft.Automation/automationAccounts/runbooks: aa-lark-ops/Invoke-LarkHygieneReport
+    Microsoft.Automation/automationAccounts/runbooks: aa-lark-ops/Test-LarkFailure
+    Microsoft.Automation/automationAccounts/runbooks: aa-lark-ops/Test-LarkIdentity
+    Microsoft.Insights/metricalerts: alert-lark-ops-job-failed
+    Microsoft.Insights/scheduledqueryrules: alert-lark-ops-finding
+
+--- 2. Runbooks ---
+  6 runbooks
+    Invoke-LarkAccessReport: state Published, last modified 12-06 10:49 AM
+    Invoke-LarkCostGuard: state Published, last modified 12-06 10:49 AM
+    Invoke-LarkDriftCheck: state Published, last modified 12-06 10:49 AM
+    Invoke-LarkHygieneReport: state Published, last modified 12-06 10:49 AM
+    Test-LarkFailure: state Published, last modified 12-06 10:49 AM
+    Test-LarkIdentity: state Published, last modified 12-06 10:49 AM
+
+--- 3. Schedules and job schedule links ---
+    sch-lark-cost-daily: enabled True, every 1 Day, next run 12-11 06:00 AM
+    sch-lark-drift-4h: enabled True, every 4 Hour, next run 12-10 12:00 PM
+    sch-lark-weekly-access: enabled True, every 1 Week, next run 12-14 07:00 AM
+    sch-lark-weekly-hygiene: enabled True, every 1 Week, next run 12-14 07:30 AM
+  4 links
+    Invoke-LarkAccessReport <- sch-lark-weekly-access
+    Invoke-LarkCostGuard <- sch-lark-cost-daily
+    Invoke-LarkDriftCheck <- sch-lark-drift-4h
+    Invoke-LarkHygieneReport <- sch-lark-weekly-hygiene
+
+--- 4. Jobs since 12-07-2026 12:00 AM EST ---
+  36 jobs in the account's history (oldest created 12-06 10:49 AM); 27 since 12-07
+    Invoke-LarkAccessReport: 1 (Completed 1)
+    Invoke-LarkCostGuard: 4 (Completed 4)
+    Invoke-LarkDriftCheck: 21 (Completed 21)
+    Invoke-LarkHygieneReport: 1 (Completed 1)
+  jobs not Completed (excluding ones still running): 0
+  latest completed run of each check:
+    Invoke-LarkAccessReport created 12-07 07:00 AM: LARK-SUMMARY check=access findings=4 checked=31 directory=available
+      LARK-FINDING check=access severity=high resource=subscription detail=Owner held by Jeff Jones (User)
+      LARK-FINDING check=access severity=low resource=subscription detail=Owner assigned directly to Jeff Jones instead of through a group
+      LARK-FINDING check=access severity=high resource=root detail=User Access Administrator held by Jeff Jones (User)
+      LARK-FINDING check=access severity=low resource=root detail=User Access Administrator assigned directly to Jeff Jones instead of through a group
+    Invoke-LarkCostGuard created 12-10 06:00 AM: LARK-SUMMARY check=cost findings=0 checked=5 database=Paused free_remaining=99003 burn_2h=0
+    Invoke-LarkDriftCheck created 12-10 08:00 AM: LARK-SUMMARY check=drift findings=0 checked=0 session=none
+    Invoke-LarkHygieneReport created 12-07 07:30 AM: LARK-SUMMARY check=hygiene findings=7 checked=51 groups=11 budgets=7
+      LARK-FINDING check=hygiene severity=low resource=rg:DefaultResourceGroup-EUS detail=no costCenter tag on the group itself
+      LARK-FINDING check=hygiene severity=low resource=rg:DefaultResourceGroup-EUS detail=resource group has no resources; delete it if its project is finished
+      LARK-FINDING check=hygiene severity=low resource=rg:NetworkWatcherRG detail=no costCenter tag on the group itself and 2 of 2 resources (NetworkWatcher_eastus, NetworkWatcher_westus)
+      LARK-FINDING check=hygiene severity=low resource=rg:rg-lark-data detail=no costCenter tag on 1 of 13 resources (sql-lark-jkw4epybg3jwc/master)
+      LARK-FINDING check=hygiene severity=low resource=rg:rg-lark-edge-integration detail=no costCenter tag on 2 of 8 resources (Application Insights Smart Detection, Failure Anomalies - appi-lark-edge-receiver)
+      LARK-FINDING check=hygiene severity=low resource=budget-compute-hosting-lab detail=budget watches only resource groups that no longer exist (rg-compute-lab); delete it if the project is finished
+      LARK-FINDING check=hygiene severity=low resource=budget-storage-pe-lab detail=budget watches only resource groups that no longer exist (rg-storage-lab); delete it if the project is finished
+
+--- 5. Identity: Azure roles and Graph permission ---
+  Azure role assignments: 2
+    Cost Management Reader at subscription
+    Reader at subscription
+  Graph app role assignments: 1 (Microsoft Graph)
+
+--- 6. Alerts and action group ---
+    alert-lark-ops-job-failed: enabled true
+    alert-lark-ops-finding: enabled true
+    ag-lark-ops: enabled True, e-mail receivers 1
+
+--- 7. Budget ---
+  budget-larkspur-ops: amount 5.0, current spend 0.07920026881720423 USD, time grain Monthly
+
+--- 8. Actual cost of rg-lark-ops by service, 11-22-2026 to today (data lags about a day) ---
+  throttled (429), waiting 30 s before try 2 of 4
+  rg-lark-ops / Automation: 0.0000 USD
+  rg-lark-ops / Azure Monitor: 0.0792 USD
+  total for rg-lark-ops: 0.0792 USD
+
+--- 9. Daily cost (UTC days), 11-22-2026 to today: rg-lark-ops, rg-lark-app, rg-lark-app-infra ---
+  waiting 30 s first so Cost Management does not throttle the second query
+  throttled (429), waiting 30 s before try 2 of 4
+  throttled (429), waiting 30 s before try 3 of 4
+  throttled (429), waiting 30 s before try 4 of 4
+  section failed: az rest --method post failed: ERROR: Too Many Requests({"error":{"code":"429","message":"Too many requests. Please retry."}})
+
+DONE ops-check
+
+######## Part 2
+=== Ops automation daily cost and finding-alert probe (read only), 12-10-2026 10:11:42 AM EST ===
+subscription: AZ104_PracticeSubscription
+
+--- 1. Daily cost (UTC days), 11-22-2026 to today: rg-lark-ops, rg-lark-app, rg-lark-app-infra, by service ---
+  throttled (429), waiting 1 min before try 2 of 5
+  throttled (429), waiting 2 min before try 3 of 5
+  throttled (429), waiting 4 min before try 4 of 5
+  throttled (429), waiting 8 min before try 5 of 5
+  section failed: az rest --method post failed: ERROR: Too Many Requests({"error":{"code":"429","message":"Too many requests. Please retry."}})
+
+--- 2. aa-lark-ops JobStreams rows in log-lark, 12-07-2026 6:55 to 7:50 AM EST ---
+  13 rows (times EST; generated -> ingested)
+  07:01:53 AM -> 07:03:01 AM  Invoke-LarkAccessReport  Output  LARK-FINDING check=access severity=high resource=subscriptio
+  07:01:53 AM -> 07:03:01 AM  Invoke-LarkAccessReport  Output  LARK-FINDING check=access severity=low resource=subscription
+  07:01:53 AM -> 07:03:01 AM  Invoke-LarkAccessReport  Output  LARK-FINDING check=access severity=high resource=root detail
+  07:01:53 AM -> 07:03:01 AM  Invoke-LarkAccessReport  Output  LARK-FINDING check=access severity=low resource=root detail=
+  07:01:53 AM -> 07:03:01 AM  Invoke-LarkAccessReport  Output  LARK-SUMMARY check=access findings=4 checked=31 directory=av
+  07:31:33 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=rg:DefaultR
+  07:31:33 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=rg:DefaultR
+  07:31:33 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=rg:NetworkW
+  07:31:33 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=rg:rg-lark-
+  07:31:33 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=rg:rg-lark-
+  07:31:34 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=budget-comp
+  07:31:34 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-FINDING check=hygiene severity=low resource=budget-stor
+  07:31:35 AM -> 07:33:27 AM  Invoke-LarkHygieneReport Output  LARK-SUMMARY check=hygiene findings=7 checked=51 groups=11 b
+
+DONE ops-cost
+
+######## Part 3
+=== Ops automation probe (read only), 12-10-2026 10:41:38 AM EST ===
+subscription: AZ104_PracticeSubscription
+
+
+--- 2. Fired instances of the ops alerts, last 30 days (times EST) ---
+  13 alert instances
+  12-04 11:54:06 AM  alert-lark-ops-job-failed  Resolved
+  12-05 10:16:27 AM  alert-lark-ops-finding     Fired
+  12-05 10:25:42 AM  alert-lark-ops-job-failed  Resolved
+  12-05 10:25:43 AM  alert-lark-ops-job-failed  Resolved
+  12-05 10:25:43 AM  alert-lark-ops-job-failed  Resolved
+  12-05 10:25:44 AM  alert-lark-ops-job-failed  Resolved
+  12-05 10:31:28 AM  alert-lark-ops-finding     Fired
+  12-05 11:01:27 AM  alert-lark-ops-finding     Fired
+  12-05 11:16:27 AM  alert-lark-ops-finding     Fired
+  12-05 12:16:29 PM  alert-lark-ops-finding     Fired
+  12-06 11:01:00 AM  alert-lark-ops-job-failed  Resolved
+  12-07 07:14:43 AM  alert-lark-ops-finding     Fired
+  12-07 07:44:42 AM  alert-lark-ops-finding     Fired
+
+DONE ops-probe

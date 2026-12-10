@@ -11,11 +11,11 @@
 ## Summary
 
 During a Larkspur session I created `job-lark-keepwarm` by hand, outside the platform template: the INC-010 pattern
-coming back. Nothing ran a check on purpose. The **12:00 PM scheduled** drift check reported exactly one medium finding,
+coming back. Nothing ran a check on purpose. The 12:00 PM scheduled drift check reported exactly one medium finding,
 the row reached Log Analytics 43 seconds later, and the finding alert emailed at 12:16 PM with a count of 1. I deleted
 the job (a redeploy would not have), confirmed the check was clean again, and tore the session down.
 
-To keep it safe and free, the injected job used Microsoft's public quickstart image with a **manual** trigger and was
+To keep it safe and free, the injected job used Microsoft's public quickstart image with a manual trigger and was
 never started: 0 executions, so it ran nothing and did not wake the database. A real recurrence would be on a schedule.
 
 ## Timeline (EST)
@@ -28,8 +28,8 @@ never started: 0 executions, so it ran nothing and did not wake the database. A 
 | 12:01:56 PM | `LARK-FINDING check=drift severity=medium resource=job-lark-keepwarm detail=keep-warm job present...`, `findings=1 checked=5`. |
 | 12:02:39 PM | The row is in `log-lark`. |
 | 12:15:23 PM | Job deleted (0 executions before the delete). |
-| 12:16:29 PM | Finding alert **Fired**, metric value 1. |
-| 12:30:45 PM | Drift check clean again: `findings=0 checked=4`. This job waited **908 s** in Azure's queue. |
+| 12:16:29 PM | Finding alert Fired, metric value 1. |
+| 12:30:45 PM | Drift check clean again: `findings=0 checked=4`. This job waited 908 s in Azure's queue. |
 | 12:32 PM | Teardown workflow started. |
 | 1:08 PM | Independent check: `rg-lark-app` 0 resources, `rg-lark-app-infra` gone, drift check `session=none`. |
 
@@ -53,12 +53,12 @@ the drift check was clean. The teardown then removed the whole session, and an i
 
 ## What did not go well
 
-- **Azure's job queue.** The confirming drift check waited 908 s before it started; the script on my PC stopped
+- Azure's job queue. The confirming drift check waited 908 s before it started; the script on my PC stopped
   waiting at 900 s and reported FAIL while the job was about to run. Reading the same job afterwards showed it
   Completed and clean. Microsoft's SLA is that 99.9% of Automation jobs start within 30 minutes and you can't choose
   the worker, so `Start-LarkRunbook.ps1` now waits up to 1,800 s. Faster starts would need a Hybrid Runbook Worker,
   which the plan rules out.
-- **Checks run too early.** Four detection runs before 12:00 PM and one after-teardown check one minute into the
+- Checks run too early. Four detection runs before 12:00 PM and one after-teardown check one minute into the
   teardown. All read-only; the evidence labels them.
 
 ## Interview talking point
